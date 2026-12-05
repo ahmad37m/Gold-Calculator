@@ -1,0 +1,34 @@
+name: Verify Original Live Metal Price API
+on:
+  push:
+    branches: [redesign-ui]
+    paths:
+      - '.github/workflows/test-live-prices.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Query original Supabase public price table
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const src = fs.readFileSync('mobile/src/services/prices.ts', 'utf8');
+          const url = src.match(/const SUPABASE_URL='([^']+)'/)[1];
+          const key = src.match(/const SUPABASE_PUBLISHABLE_KEY='([^']+)'/)[1];
+          async function latest(metal) {
+            const endpoint = url + '/rest/v1/metal_hourly_prices?select=metal,ts,price_usd_oz,created_at&metal=eq.' + metal + '&order=ts.desc&limit=1';
+            const response = await fetch(endpoint, {headers:{apikey:key,Accept:'application/json'}});
+            if (!response.ok) throw new Error(metal + ' API returned HTTP ' + response.status);
+            const rows = await response.json();
+            if (!rows.length || !(Number(rows[0].price_usd_oz) > 0)) throw new Error('No valid ' + metal + ' price row');
+            console.log(metal + ': price row received; ts=' + rows[0].ts);
+          }
+          Promise.all([latest('gold'),latest('silver')]).catch(error => { console.error(error.message); process.exit(1); });
+          NODE
