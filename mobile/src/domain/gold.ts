@@ -21,7 +21,8 @@ export const PIECE_TYPES: {id:PieceType;label:string}[] = [
   {id:'brand',label:'ماركة'},{id:'other',label:'أخرى'}
 ];
 
-export function isVatExemptPiece(metal:Metal,grade:number):boolean {
+export function isVatExemptPiece(metal:Metal,grade:number,pieceType:PieceType):boolean {
+  if(pieceType!=='bar') return false;
   return metal==='gold' ? Number(grade)===24 : Number(grade)>=999;
 }
 
@@ -48,7 +49,7 @@ export function computeFairPrice(input:FairPriceInput):FairPriceResult {
   const marginPerGram=Math.max(0,n(input.marginPerGram));
   const minMfgPerGram=Math.max(0,n(input.minMfgPerGram));
   const minMarginPerGram=Math.max(0,n(input.minMarginPerGram));
-  const exempt=isVatExemptPiece(input.metal,input.grade);
+  const exempt=isVatExemptPiece(input.metal,input.grade,input.pieceType);
   const vatRate=exempt?0:Math.max(0,n(input.vatRate ?? 0.15));
   const metalCost=gramPrice*weight;
   const mfgCost=mfgPerGram*mfgWeight;
