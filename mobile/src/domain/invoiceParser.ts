@@ -15,7 +15,7 @@ const digits = (value: string) => value
   .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
   .replace(/[٬,]/g, '')
   .replace(/٫/g, '.')
-  .replace(/\s+/g, ' ')
+  .replace(/[ \t]+/g, ' ')
   .trim();
 
 const amountAfter = (line: string): string => {
@@ -42,7 +42,7 @@ function parseDate(text: string): string {
 export function parseInvoiceText(rawText: string): InvoiceFields {
   const text = digits(rawText);
   const lines = text.split(/[\r\n]+/).map(x => x.trim()).filter(Boolean);
-  const firstUseful = lines.find(line => line.length > 2 && !/(فاتورة|invoice|tax invoice|رقم الفاتورة)/i.test(line)) ?? '';
+  const firstUseful = lines.find(line => line.length > 2 && !/^صفحة\s*\d+$/i.test(line) && !/(فاتورة|invoice|tax invoice|رقم الفاتورة)/i.test(line)) ?? '';
   const invoiceLine = lines.find(line => /(رقم الفاتورة|رقم الفاتوره|invoice\s*(no|number|#)|inv\s*#)/i.test(line)) ?? '';
   const totalLine = lines.find(line => /(الإجمالي شامل|الإجمالي النهائي|إجمالي الفاتورة|المبلغ المستحق|المجموع الكلي|grand\s*total|amount\s*due|total\s*amount|total\s*incl)/i.test(line))
     ?? [...lines].reverse().find(line => /(^|\s)(الإجمالي|المجموع|total)(\s|:|$)/i.test(line) && !/(قبل الضريبة|before tax|subtotal)/i.test(line))
