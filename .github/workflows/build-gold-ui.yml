@@ -31,6 +31,22 @@ jobs:
       - name: Generate Android project
         working-directory: mobile
         run: npx expo prebuild --platform android --no-install
+      - name: Patch Expo font publication metadata
+        working-directory: mobile
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const pkg = require.resolve('expo-font/package.json');
+          const root = path.dirname(pkg);
+          const configPath = path.join(root, 'expo-module.config.json');
+          const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+          const version = JSON.parse(fs.readFileSync(pkg, 'utf8')).version;
+          if (!config.android || !config.android.publication) throw new Error('expo-font Android publication config not found');
+          config.android.publication.version = version;
+          fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
+          console.log('Patched expo-font publication version:', version);
+          NODE
       - name: Inspect Expo native modules
         working-directory: mobile
         run: |
