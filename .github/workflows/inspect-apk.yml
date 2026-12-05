@@ -1,4 +1,4 @@
-name: Inspect original APK
+name: Inspect original app archive
 
 on:
   push:
@@ -13,97 +13,43 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
-      - name: Prepare tools
+      - name: Install inspection utilities
         run: |
           sudo apt-get update
-          sudo apt-get install -y apktool aapt zip curl jq
-          release_url="$(curl -fsSL https://api.github.com/repos/skylot/jadx/releases/latest | jq -r '[.assets[] | select(.name | test("^jadx-[0-9].*\\.zip$"))][0].browser_download_url')"
-          test -n "$release_url" && test "$release_url" != "null"
-          curl -fL "$release_url" -o /tmp/jadx.zip
-          sudo mkdir -p /opt/jadx
-          sudo unzip -q /tmp/jadx.zip -d /opt/jadx
-          echo "/opt/jadx/bin" >> "$GITHUB_PATH"
+          sudo apt-get install -y unzip zip file
 
-      - name: Download the existing release APK
+      - name: Download original release asset
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p input output
+          mkdir -p input report
           gh release download 1.2.3 --repo "$GITHUB_REPOSITORY" --pattern '1.2.3.apk+' --dir input
           asset="$(find input -maxdepth 1 -type f | head -n 1)"
-          if [ -z "$asset" ]; then
-            echo "Release asset 1.2.3.apk+ was not found."
-            exit 1
-          fi
-          mv "$asset" input/original.apk
-          file input/original.apk
-          sha256sum input/original.apk | tee output/sha256.txt
+          test -n "$asset"
+          mv "$asset" input/original-upload
+          file input/original-upload | tee report/file-type.txt
+          sha256sum input/original-upload | tee report/sha256.txt
 
-      - name: Identify the uploaded archive format
+      - name: List archive contents safely
         run: |
-          file input/original.apk | tee output/file-type.txt
-          unzip -Z1 input/original.apk | tee output/archive-contents.txt
-          if unzip -Z1 input/original.apk | grep -qx 'AndroidManifest.xml'; then
-            cp input/original.apk input/inspect.apk
+          if unzip -t input/original-upload > report/archive-test.txt 2>&1; then
+            unzip -Z1 input/original-upload > report/archive-list.txt
+            mkdir -p extracted
+            unzip -oq input/original-upload -d extracted
+            find extracted -type f -printf '%P\n' | sort > report/extracted-files.txt
+            find extracted -type f -name '*.apk' -printf '%p\n' > report/nested-apks.txt
           else
-            mkdir -p input/unpacked
-            unzip -oq input/original.apk -d input/unpacked
-            candidate="$(find input/unpacked -type f -name '*.apk' | grep '/base.apk
-
-      - name: Decode resources and manifest
-        run: apktool d -f input/inspect.apk -o output/apktool-decoded
-
-      - name: Decompile application code
-        run: jadx --show-bad-code -d output/jadx-source input/inspect.apk
-
-      - name: Package inspection results
-        run: |
-          cp input/original.apk output/original.apk
-          cd output
-          zip -qr ../Gold-Calculator-inspection.zip .
-
-      - name: Upload inspection artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Gold-Calculator-inspection
-          path: Gold-Calculator-inspection.zip
-          if-no-files-found: error
-          retention-days: 14
- | head -n 1 || true)"
-            if [ -z "$candidate" ]; then candidate="$(find input/unpacked -type f -name '*.apk' | head -n 1 || true)"; fi
-            if [ -z "$candidate" ]; then
-              echo "No nested APK was found. Archive listing is in output/archive-contents.txt."
-              exit 1
-            fi
-            cp "$candidate" input/inspect.apk
+            echo "Uploaded file is not a readable ZIP/APK archive." | tee report/archive-list.txt
           fi
-          file input/inspect.apk | tee output/selected-apk.txt
 
-      - name: Read APK package information
-        run: |
-          aapt dump badging input/inspect.apk > output/apk-badging.txt
-          aapt dump permissions input/inspect.apk > output/apk-permissions.txt
-          unzip -l input/inspect.apk > output/apk-file-list.txt
-          unzip -t input/inspect.apk > output/apk-integrity.txt
-
-      - name: Decode resources and manifest
-        run: apktool d -f input/original.apk -o output/apktool-decoded
-
-      - name: Decompile application code
-        run: jadx --show-bad-code -d output/jadx-source input/original.apk
-
-      - name: Package inspection results
-        run: |
-          cp input/original.apk output/original.apk
-          cd output
-          zip -qr ../Gold-Calculator-inspection.zip .
-
-      - name: Upload inspection artifact
+      - name: Upload diagnostic report
         uses: actions/upload-artifact@v4
         with:
-          name: Gold-Calculator-inspection
-          path: Gold-Calculator-inspection.zip
+          name: Gold-Calculator-archive-diagnostic
+          path: |
+            report/
+            input/original-upload
           if-no-files-found: error
           retention-days: 14
