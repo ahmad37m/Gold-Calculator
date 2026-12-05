@@ -6,6 +6,11 @@
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0B1210",
+    "androidNavigationBar": {
+      "backgroundColor": "#0B1210",
+      "barStyle": "light-content",
+      "enforceContrast": false
+    },
     "android": {
       "package": "com.ahmad.goldcalculator.preview",
       "versionCode": 7,
