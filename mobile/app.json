@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "حاسبة الذهب",
+    "slug": "gold-calculator",
+    "version": "1.3.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0B1210",
+    "android": {
+      "package": "com.khazina.app",
+      "versionCode": 7,
+      "adaptiveIcon": {
+        "backgroundColor": "#0B1210"
+      }
+    }
+  }
+}
