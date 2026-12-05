@@ -44,7 +44,6 @@ export async function extractInvoicePdf(uri: string, onPage?: (current: number, 
     if (!total || total > 12) throw new Error('ملف PDF يجب أن يحتوي على 1 إلى 12 صفحة كحد أقصى.');
     const pageTexts: string[] = [];
     let confidenceSum = 0;
-    let ocrPages = 0;
     for (let page = 0; page < total; page++) {
       onPage?.(page + 1, total);
       const embedded = (await document.extractText(page)).trim();
@@ -57,7 +56,6 @@ export async function extractInvoicePdf(uri: string, onPage?: (current: number, 
       const recognized = await recognizeUri(rendered.uri);
       pageTexts.push(recognized.text);
       confidenceSum += recognized.confidence;
-      ocrPages++;
     }
     return {
       text: pageTexts.map((value, index) => 'صفحة ' + (index + 1) + '\n' + value).join('\n\n'),
