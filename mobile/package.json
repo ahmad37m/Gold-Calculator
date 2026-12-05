@@ -6,7 +6,7 @@
   "scripts": {
     "start": "expo start",
     "prebuild": "expo prebuild --platform android",
-    "postinstall": "patch-package"
+    "postinstall": "patch-package && node scripts/fix-pdfium.js"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
