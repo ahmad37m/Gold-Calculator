@@ -12,11 +12,6 @@
       "adaptiveIcon": {
         "backgroundColor": "#0B1210"
       }
-    },
-    "autolinking": {
-      "exclude": [
-        "expo-font"
-      ]
     }
   }
 }
