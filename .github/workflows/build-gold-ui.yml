@@ -28,6 +28,9 @@ jobs:
         run: |
           npx expo install --fix
           npx expo install expo-system-ui expo-font
+      - name: TypeScript validation
+        working-directory: mobile
+        run: npx tsc --noEmit
       - name: Generate Android project
         working-directory: mobile
         run: npx expo prebuild --platform android --no-install
