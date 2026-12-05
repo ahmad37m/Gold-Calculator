@@ -41,12 +41,52 @@ jobs:
           file input/original.apk
           sha256sum input/original.apk | tee output/sha256.txt
 
+      - name: Identify the uploaded archive format
+        run: |
+          file input/original.apk | tee output/file-type.txt
+          unzip -Z1 input/original.apk | tee output/archive-contents.txt
+          if unzip -Z1 input/original.apk | grep -qx 'AndroidManifest.xml'; then
+            cp input/original.apk input/inspect.apk
+          else
+            mkdir -p input/unpacked
+            unzip -oq input/original.apk -d input/unpacked
+            candidate="$(find input/unpacked -type f -name '*.apk' | grep '/base.apk
+
+      - name: Decode resources and manifest
+        run: apktool d -f input/inspect.apk -o output/apktool-decoded
+
+      - name: Decompile application code
+        run: jadx --show-bad-code -d output/jadx-source input/inspect.apk
+
+      - name: Package inspection results
+        run: |
+          cp input/original.apk output/original.apk
+          cd output
+          zip -qr ../Gold-Calculator-inspection.zip .
+
+      - name: Upload inspection artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gold-Calculator-inspection
+          path: Gold-Calculator-inspection.zip
+          if-no-files-found: error
+          retention-days: 14
+ | head -n 1 || true)"
+            if [ -z "$candidate" ]; then candidate="$(find input/unpacked -type f -name '*.apk' | head -n 1 || true)"; fi
+            if [ -z "$candidate" ]; then
+              echo "No nested APK was found. Archive listing is in output/archive-contents.txt."
+              exit 1
+            fi
+            cp "$candidate" input/inspect.apk
+          fi
+          file input/inspect.apk | tee output/selected-apk.txt
+
       - name: Read APK package information
         run: |
-          aapt dump badging input/original.apk > output/apk-badging.txt
-          aapt dump permissions input/original.apk > output/apk-permissions.txt
-          unzip -l input/original.apk > output/apk-file-list.txt
-          unzip -t input/original.apk > output/apk-integrity.txt
+          aapt dump badging input/inspect.apk > output/apk-badging.txt
+          aapt dump permissions input/inspect.apk > output/apk-permissions.txt
+          unzip -l input/inspect.apk > output/apk-file-list.txt
+          unzip -t input/inspect.apk > output/apk-integrity.txt
 
       - name: Decode resources and manifest
         run: apktool d -f input/original.apk -o output/apktool-decoded
