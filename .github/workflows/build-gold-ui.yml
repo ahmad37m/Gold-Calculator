@@ -33,20 +33,24 @@ jobs:
         run: |
           npx --yes tsx src/domain/gold.test.ts
           npx --yes tsx src/domain/workbook.test.ts
+          npx --yes tsx src/domain/invoiceParser.test.ts
       - name: TypeScript validation
         working-directory: mobile
         run: npx tsc --noEmit
       - name: Generate Android project
         working-directory: mobile
-        run: npx expo prebuild --platform android --no-install
+        run: EXPO_USE_COMMUNITY_AUTOLINKING=1 npx expo prebuild --platform android --no-install
       - name: Inspect Expo native modules
         working-directory: mobile
         run: |
           npx expo-modules-autolinking resolve --platform android --json > expo-modules-android.json
+          EXPO_USE_COMMUNITY_AUTOLINKING=1 npx react-native config > react-native-config.json
           node -e "const x=require('./expo-modules-android.json'); for (const [i,m] of (x.modules||[]).entries()) console.log(i, m.name, JSON.stringify(m.projects||[]))"
+          node -e "const x=require('./react-native-config.json'); if (!x.dependencies['onnxruntime-react-native']) throw new Error('ONNX Runtime was not linked'); console.log('ONNX Runtime community autolinking verified')"
+          grep -q 'REACT_NATIVE_MINOR_VERSION < 71' node_modules/onnxruntime-react-native/android/build.gradle
       - name: Build standalone release APK
         working-directory: mobile/android
-        run: ./gradlew assembleRelease --no-daemon --stacktrace
+        run: EXPO_USE_COMMUNITY_AUTOLINKING=1 ./gradlew assembleRelease --no-daemon --stacktrace
       - name: Verify JavaScript bundle is packaged
         working-directory: mobile/android
         run: |
