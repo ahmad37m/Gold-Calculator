@@ -17,6 +17,23 @@
       "adaptiveIcon": {
         "backgroundColor": "#0B1210"
       }
-    }
+    },
+    "newArchEnabled": true,
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "يستخدم التطبيق الصور لاختيار فواتيرك.",
+          "cameraPermission": "يستخدم التطبيق الكاميرا لتصوير الفواتير.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "react-native-pdf-jsi",
+        {
+          "ocr": false
+        }
+      ]
+    ]
   }
 }
