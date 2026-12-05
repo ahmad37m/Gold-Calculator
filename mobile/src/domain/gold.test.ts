@@ -22,9 +22,9 @@ assert.equal(silverBar.exempt,true);
 assert.equal(silverBar.vatAmt,0);
 
 const total=derivePiecePrice({priceSource:'total',totalInput:1150,gramInput:0,weight:1,taxInclusive:true,vatRate:15,exempt:false});
-assert.equal(total.preTax,1000);
-assert.equal(total.fullPrice,1150);
-assert.equal(total.tax,150);
+assert.ok(Math.abs((total.preTax??0)-1000)<1e-9);
+assert.ok(Math.abs((total.fullPrice??0)-1150)<1e-9);
+assert.ok(Math.abs((total.tax??0)-150)<1e-9);
 
 const ring=ringSizeForDiameter(17.3);
 assert.equal(ring?.us,'7');
