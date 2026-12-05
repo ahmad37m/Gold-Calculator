@@ -33,7 +33,9 @@ jobs:
         run: npx expo prebuild --platform android --no-install
       - name: Inspect Expo native modules
         working-directory: mobile
-        run: npx expo-modules-autolinking resolve --platform android --json > expo-modules-android.json
+        run: |
+          npx expo-modules-autolinking resolve --platform android --json > expo-modules-android.json
+          node -e "const x=require('./expo-modules-android.json'); for (const [i,m] of (x.modules||[]).entries()) console.log(i, m.name, JSON.stringify(m.projects||[]))"
       - name: Build debug APK
         working-directory: mobile/android
         run: ./gradlew assembleDebug --no-daemon --stacktrace
