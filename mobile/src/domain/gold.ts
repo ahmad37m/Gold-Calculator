@@ -97,7 +97,7 @@ export function derivePiecePrice(input:{
   return {preTax,fullPrice,tax:fullPrice-preTax,perGram:weight>0?preTax/weight:null,totalField:input.taxInclusive||input.storedTax!=null?fullPrice:preTax};
 }
 
-export function portfolioItemRawValue(item:{metal:Metal;grade:number;weight:number},goldPrices:Record<number,number>,silverPrices:Record<number,number}):number{
+export function portfolioItemRawValue(item:{metal:Metal;grade:number;weight:number},goldPrices:Record<number,number>,silverPrices:Record<number,number>):number{
   const price=item.metal==='gold'?goldPrices[Number(item.grade)]:silverPrices[Number(item.grade)];
   return Math.max(0,n(price))*Math.max(0,n(item.weight));
 }
@@ -107,12 +107,12 @@ export function pureGoldGrams(item:{metal:Metal;grade:number;weight:number}):num
 export function pureSilverGrams(item:{metal:Metal;grade:number;weight:number}):number{
   return item.metal==='silver'?Math.max(0,n(item.weight))*((n(item.grade)||999)/1000):0;
 }
-export function zakatItemValue(item:{metal:Metal;grade:number;weight:number;kind?:PieceType},goldPrices:Record<number,number>,silverPrices:Record<number,number}):number{
+export function zakatItemValue(item:{metal:Metal;grade:number;weight:number;kind?:PieceType},goldPrices:Record<number,number>,silverPrices:Record<number,number>):number{
   const raw=portfolioItemRawValue(item,goldPrices,silverPrices);
   if(item.metal!=='gold')return raw;
   const bullion=['bar','lira','fraction'].includes(item.kind??'other');
   return raw*(1-(bullion?0.0075:0.01));
 }
-export function computeZakatValue(items:{metal:Metal;grade:number;weight:number;kind?:PieceType}[],goldPrices:Record<number,number>,silverPrices:Record<number,number}):number{
+export function computeZakatValue(items:{metal:Metal;grade:number;weight:number;kind?:PieceType}[],goldPrices:Record<number,number>,silverPrices:Record<number,number>):number{
   return round(items.reduce((sum,item)=>sum+zakatItemValue(item,goldPrices,silverPrices),0));
 }
