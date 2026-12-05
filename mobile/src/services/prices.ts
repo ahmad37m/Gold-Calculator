@@ -25,5 +25,5 @@ export async function fetchLiveMetalPrices(){
   if(gold24!==null)for(const grade of [24,22,21,18,14])gold[grade]=round(gold24*grade/24,2);
   if(silver999!==null)for(const grade of [999,925,900,800])silver[grade]=round(silver999*grade/999,3);
   const dates=[goldRow?.ts,silverRow?.ts].filter(Boolean).sort();
-  return {gold24,silver999,gold,silver,updatedAt:dates[0]??null};
+  return {gold24,silver999,gold,silver,updatedAt:dates[dates.length-1]??null};
 }
