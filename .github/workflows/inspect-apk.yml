@@ -32,19 +32,26 @@ jobs:
           file input/original-upload | tee report/file-type.txt
           sha256sum input/original-upload | tee report/sha256.txt
 
-      - name: List archive contents safely
+      - name: Inspect archive structure
         run: |
           if unzip -t input/original-upload > report/archive-test.txt 2>&1; then
-            unzip -Z1 input/original-upload > report/archive-list.txt
+            echo "=== ARCHIVE CONTENTS ==="
+            unzip -Z1 input/original-upload | tee report/archive-list.txt
             mkdir -p extracted
             unzip -oq input/original-upload -d extracted
-            find extracted -type f -printf '%P\n' | sort > report/extracted-files.txt
-            find extracted -type f -name '*.apk' -printf '%p\n' > report/nested-apks.txt
+            echo "=== EXTRACTED FILES ==="
+            find extracted -type f -printf '%P (%s bytes)\n' | sort | tee report/extracted-files.txt
+            echo "=== EMBEDDED APK FILES ==="
+            find extracted -type f -iname '*.apk' -printf '%p (%s bytes)\n' | tee report/nested-apks.txt
+            echo "=== MANIFEST FILES ==="
+            find extracted -type f -iname 'AndroidManifest.xml' -printf '%p\n' | tee report/manifests.txt
           else
-            echo "Uploaded file is not a readable ZIP/APK archive." | tee report/archive-list.txt
+            cat report/archive-test.txt
+            echo "Uploaded file is not a readable ZIP archive." | tee report/archive-list.txt
           fi
 
       - name: Upload diagnostic report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: Gold-Calculator-archive-diagnostic
