@@ -56,7 +56,7 @@ export default function Invoices(){
    const sourceFile=new File(selected.uri);const destination=new File(Paths.document,'invoice-'+id+'.'+extension);await sourceFile.copy(destination);savedUri=destination.uri;
    const record:InvoiceRecord={...review,id,fileName:selected.name,fileUri:savedUri,fileType:selected.type,rawText,confidence,pages,createdAt:new Date().toISOString()};
    const nextInvoices=[record,...invoices];
-   const writes:[[string,string],[string,string]?]=[[INVOICE_KEY,JSON.stringify(nextInvoices)]];
+   const writes:[string,string][]=[[INVOICE_KEY,JSON.stringify(nextInvoices)]];
    if(addToWallet){const walletRaw=await AsyncStorage.getItem(WALLET_KEY);const wallet:WalletRecord[]=walletRaw?JSON.parse(walletRaw):[];const walletItem:WalletRecord={id:'invoice-'+id,name:(review.merchant||review.invoiceNumber||'مقتنى من فاتورة').trim(),metal:review.metal,grade,weight,buyPrice:total,buyDate:review.invoiceDate||'',buyDateUnknown:!review.invoiceDate,buyPriceApprox:false,makingCost:number(review.makingCost),taxAmount:number(review.taxAmount),source:'purchase',kind:itemKind,zakatEnabled:true};writes.push([WALLET_KEY,JSON.stringify([walletItem,...wallet])]);}
    await AsyncStorage.multiSet(writes as [string,string][]);setInvoices(nextInvoices);setSelected(null);setReview(null);setRawText('');setProgress('');Alert.alert('تم الحفظ',addToWallet?'حُفظت الفاتورة وأُضيف المقتنى إلى المحفظة المحلية.':'حُفظت الفاتورة في الأرشيف المحلي فقط.');
   }catch(error){if(savedUri){try{new File(savedUri).delete()}catch{}}Alert.alert('تعذر الحفظ','لم يتم حفظ الفاتورة. لم نغيّر المحفظة. حاول مرة أخرى.');}
