@@ -1,4 +1,4 @@
-name: Inspect original app archive
+name: Decode original app package
 
 on:
   push:
@@ -11,52 +11,73 @@ permissions:
   contents: read
 
 jobs:
-  inspect:
+  decode:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
-      - name: Install inspection utilities
+      - name: Install Android inspection tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y unzip zip file
+          sudo apt-get install -y unzip zip file apktool aapt jq
 
-      - name: Download original release asset
+      - name: Download and extract original package
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p input report
+          mkdir -p input package report decoded
           gh release download 1.2.3 --repo "$GITHUB_REPOSITORY" --pattern '1.2.3.apk+' --dir input
-          asset="$(find input -maxdepth 1 -type f | head -n 1)"
-          test -n "$asset"
-          mv "$asset" input/original-upload
-          file input/original-upload | tee report/file-type.txt
-          sha256sum input/original-upload | tee report/sha256.txt
+          archive="$(find input -maxdepth 1 -type f | head -n 1)"
+          test -n "$archive"
+          unzip -oq "$archive" -d package
+          test -s package/base.apk
+          cp package/apk+.json report/package-metadata.json
+          file package/*.apk | tee report/apk-file-types.txt
+          sha256sum package/*.apk | tee report/apk-sha256.txt
 
-      - name: Inspect archive structure
+      - name: Read package metadata
         run: |
-          if unzip -t input/original-upload > report/archive-test.txt 2>&1; then
-            echo "=== ARCHIVE CONTENTS ==="
-            unzip -Z1 input/original-upload | tee report/archive-list.txt
-            mkdir -p extracted
-            unzip -oq input/original-upload -d extracted
-            echo "=== EXTRACTED FILES ==="
-            find extracted -type f -printf '%P (%s bytes)\n' | sort | tee report/extracted-files.txt
-            echo "=== EMBEDDED APK FILES ==="
-            find extracted -type f -iname '*.apk' -printf '%p (%s bytes)\n' | tee report/nested-apks.txt
-            echo "=== MANIFEST FILES ==="
-            find extracted -type f -iname 'AndroidManifest.xml' -printf '%p\n' | tee report/manifests.txt
-          else
-            cat report/archive-test.txt
-            echo "Uploaded file is not a readable ZIP archive." | tee report/archive-list.txt
-          fi
+          aapt dump badging package/base.apk | tee report/base-badging.txt
+          aapt dump permissions package/base.apk | tee report/base-permissions.txt
+          aapt dump badging package/split_config.ar.apk | tee report/arabic-split-badging.txt || true
+          aapt dump badging package/split_config.arm64_v8a.apk | tee report/arm64-split-badging.txt || true
 
-      - name: Upload diagnostic report
+      - name: Decode base and configuration APKs
+        run: |
+          apktool d -f package/base.apk -o decoded/base
+          for f in package/split_config.*.apk; do
+            name="$(basename "$f" .apk)"
+            apktool d -f "$f" -o "decoded/$name" || true
+          done
+          find decoded -maxdepth 3 -type f | sort > report/decoded-file-list.txt
+          find decoded -name AndroidManifest.xml -print > report/decoded-manifests.txt
+
+      - name: Decompile application code with JADX
+        run: |
+          mkdir -p tools
+          release_json="$(curl -fsSL https://api.github.com/repos/skylot/jadx/releases/latest)"
+          jadx_url="$(printf '%s' "$release_json" | jq -r '.assets[] | select(.name | endswith(".zip")) | .browser_download_url' | head -n 1)"
+          test -n "$jadx_url"
+          curl -fsSL "$jadx_url" -o tools/jadx.zip
+          unzip -q tools/jadx.zip -d tools/jadx
+          jadx_bin="$(find tools/jadx -type f -name jadx -perm -u+x | head -n 1)"
+          test -n "$jadx_bin"
+          "$jadx_bin" -d decoded/java package/base.apk 2>&1 | tee report/jadx-log.txt
+
+      - name: Package decoded project for review
+        if: always()
+        run: |
+          mkdir -p output
+          cp -a report output/
+          cp -a decoded output/ 2>/dev/null || true
+          cp -a package/apk+.json package/icon.png package/*.apk output/ 2>/dev/null || true
+          cd output
+          zip -qr ../Gold-Calculator-decoded-source.zip .
+
+      - name: Upload decoded project
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Gold-Calculator-archive-diagnostic
-          path: |
-            report/
-            input/original-upload
-          if-no-files-found: error
+          name: Gold-Calculator-decoded-project
+          path: Gold-Calculator-decoded-source.zip
+          if-no-files-found: warn
           retention-days: 14
