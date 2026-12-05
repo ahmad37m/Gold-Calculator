@@ -31,6 +31,7 @@ jobs:
       - name: Domain regression tests
         working-directory: mobile
         run: npx --yes tsx src/domain/gold.test.ts
+          npx --yes tsx src/domain/workbook.test.ts
       - name: TypeScript validation
         working-directory: mobile
         run: npx tsc --noEmit
