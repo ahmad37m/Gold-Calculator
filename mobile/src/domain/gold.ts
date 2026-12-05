@@ -117,3 +117,22 @@ export function zakatItemValue(item:{metal:Metal;grade:number;weight:number;kind
 export function computeZakatValue(items:{metal:Metal;grade:number;weight:number;kind?:PieceType}[],goldPrices:Record<number,number>,silverPrices:Record<number,number>):number{
   return round(items.reduce((sum,item)=>sum+zakatItemValue(item,goldPrices,silverPrices),0));
 }
+
+export const RING_SIZES = [
+ {us:'3',eu:'44',mm:14.1,circumMm:44.2},{us:'3.5',eu:'45',mm:14.5,circumMm:45.5},
+ {us:'4',eu:'47',mm:14.9,circumMm:46.8},{us:'4.5',eu:'48',mm:15.3,circumMm:48},
+ {us:'5',eu:'49',mm:15.7,circumMm:49.3},{us:'5.5',eu:'51',mm:16.1,circumMm:50.6},
+ {us:'6',eu:'52',mm:16.5,circumMm:51.9},{us:'6.5',eu:'53',mm:16.9,circumMm:53.1},
+ {us:'7',eu:'54',mm:17.3,circumMm:54.4},{us:'7.5',eu:'56',mm:17.7,circumMm:55.7},
+ {us:'8',eu:'57',mm:18.1,circumMm:57},{us:'8.5',eu:'58',mm:18.5,circumMm:58.3},
+ {us:'9',eu:'60',mm:18.9,circumMm:59.5},{us:'9.5',eu:'61',mm:19.4,circumMm:60.8},
+ {us:'10',eu:'62',mm:19.8,circumMm:62.1},{us:'10.5',eu:'63',mm:20.2,circumMm:63.4},
+ {us:'11',eu:'65',mm:20.6,circumMm:64.6},{us:'11.5',eu:'66',mm:21,circumMm:65.9},
+ {us:'12',eu:'67',mm:21.4,circumMm:67.2},{us:'12.5',eu:'68',mm:21.8,circumMm:68.5},
+ {us:'13',eu:'70',mm:22.2,circumMm:69.7}
+] as const;
+
+export function ringSizeForDiameter(diameterMm:number){
+  if(!Number.isFinite(diameterMm)||diameterMm<=0)return null;
+  return RING_SIZES.reduce((best,current)=>Math.abs(current.mm-diameterMm)<Math.abs(best.mm-diameterMm)?current:best);
+}
