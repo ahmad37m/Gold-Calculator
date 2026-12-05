@@ -28,6 +28,9 @@ jobs:
         run: |
           npx expo install --fix
           npx expo install expo-system-ui expo-font
+      - name: Domain regression tests
+        working-directory: mobile
+        run: npx --yes tsx src/domain/gold.test.ts
       - name: TypeScript validation
         working-directory: mobile
         run: npx tsc --noEmit
