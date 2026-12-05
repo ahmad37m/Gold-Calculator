@@ -18,7 +18,13 @@ jobs:
       - name: Prepare tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y apktool jadx aapt zip
+          sudo apt-get install -y apktool aapt zip curl jq
+          release_url="$(curl -fsSL https://api.github.com/repos/skylot/jadx/releases/latest | jq -r '[.assets[] | select(.name | test("^jadx-[0-9].*\\.zip$"))][0].browser_download_url')"
+          test -n "$release_url" && test "$release_url" != "null"
+          curl -fL "$release_url" -o /tmp/jadx.zip
+          sudo mkdir -p /opt/jadx
+          sudo unzip -q /tmp/jadx.zip -d /opt/jadx
+          echo "/opt/jadx/bin" >> "$GITHUB_PATH"
 
       - name: Download the existing release APK
         env:
