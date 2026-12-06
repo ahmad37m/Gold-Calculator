@@ -32,7 +32,8 @@ const arabicReverse = new Map(arabicTerms.map(term => [Array.from(term).reverse(
 const arabicAliases: Record<string, string> = {
   'التوفري': 'التوفير',
   'الذيك': 'الذكي',
-  'الرضييب': 'الضريبي',\n  'ةيبيضر': 'ضريبية',
+  'الرضييب': 'الضريبي',
+  'ةيبيضر': 'ضريبية',
   'الرضيبي': 'الضريبي',
 };
 
@@ -62,7 +63,7 @@ export function repairArabicOcrText(rawText: string): string {
       if (replacement) return replacement.value;
       if (replacement?.count === 0) return '';
       return arabicAliases[token] ?? token;
-    }).join('').replace(/الطلب\\s+تاريخ/g, 'تاريخ الطلب').replace(/[ \\t]{2,}/g, ' ').trim();
+    }).join('').replace(/الطلب\s+تاريخ/g, 'تاريخ الطلب').replace(/[ \t]{2,}/g, ' ').trim();
   }).join('');
 }
 
