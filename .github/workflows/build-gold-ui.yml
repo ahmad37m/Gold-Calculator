@@ -85,3 +85,5 @@ jobs:
 # Retry transient Maven Central throttling during Android dependency resolution.
 
 # Revalidate corrected Arabic invoice OCR output
+
+# Re-run Arabic OCR regression suite
