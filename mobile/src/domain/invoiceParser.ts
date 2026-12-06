@@ -37,6 +37,7 @@ const arabicAliases: Record<string, string> = {
 };
 
 export function repairArabicOcrText(rawText: string): string {
+  rawText = rawText.replace(/ی/g, 'ي').replace(/ک/g, 'ك');
   return rawText.split(/(\r?\n)/).map(part => {
     if (/^\r?\n$/.test(part)) return part;
     const tokens = part.split(/(\s+)/);
