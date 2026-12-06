@@ -22,7 +22,7 @@ const digits = (value: string) => value
 // sometimes splitting one word into several tokens. Repair only sequences
 // whose reversed spelling is a known invoice term; leave other Arabic intact.
 const arabicTerms = [
-  'المنتج','الكمية','السعر','المجموع','ضريبية','رقم','الطلب','رمز','الفاتورة',
+  'المنتج','الكمية','السعر','المجموع','ضريبية','قبل','التخفيض','رقم','الطلب','رمز','الفاتورة',
   'التاريخ','تاريخ','رمز','السعودية','الذهب','للذهب','الفضة','فضة','ذهب','المجوهرات',
   'مصدرة','من','الرقم','الضريبي','الوزن','الصافي','عيار','كارات','المصنعية',
   'الإجمالي','النهائي','شامل','الضريبة','المبلغ','المستحق','فاتورة','الجملة',
@@ -32,7 +32,7 @@ const arabicReverse = new Map(arabicTerms.map(term => [Array.from(term).reverse(
 const arabicAliases: Record<string, string> = {
   'التوفري': 'التوفير',
   'الذيك': 'الذكي',
-  'الرضييب': 'الضريبي',
+  'الرضييب': 'الضريبي',\n  'ةيبيضر': 'ضريبية',
   'الرضيبي': 'الضريبي',
 };
 
@@ -62,7 +62,7 @@ export function repairArabicOcrText(rawText: string): string {
       if (replacement) return replacement.value;
       if (replacement?.count === 0) return '';
       return arabicAliases[token] ?? token;
-    }).join('');
+    }).join('').replace(/الطلب\\s+تاريخ/g, 'تاريخ الطلب').replace(/[ \\t]{2,}/g, ' ').trim();
   }).join('');
 }
 
