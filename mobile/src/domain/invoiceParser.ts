@@ -30,7 +30,8 @@ const arabicTerms = [
 ];
 const arabicReverse = new Map(arabicTerms.map(term => [Array.from(term).reverse().join(''), term]));
 const arabicAliases: Record<string, string> = {
-  'التوفري': 'التوفير',\n  'للتوفري': 'للتوفير',
+  'التوفري': 'التوفير',
+  'للتوفري': 'للتوفير',
   'الذيك': 'الذكي',
   'الرضييب': 'الضريبي',
   'ةيبيضر': 'ضريبية',
