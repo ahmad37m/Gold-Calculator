@@ -83,3 +83,5 @@ jobs:
 # Validate the PDFium 6.2.0 Android release.
 
 # Retry transient Maven Central throttling during Android dependency resolution.
+
+# Revalidate corrected Arabic invoice OCR output
