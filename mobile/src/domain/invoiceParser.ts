@@ -115,7 +115,7 @@ export function parseInvoiceText(rawText: string): InvoiceFields {
   const weightMatch = digits(weightLine).match(/(?:الوزن الصافي|الوزن|وزن القطعة|net\s*weight|weight|wt)\s*[:：#-]?\s*(\d+(?:\.\d+)?)/i);
   const gradeMatch = text.match(/(?:عيار|كارات?)\s*(24|22|21|18|14)\b|\b(24|22|21|18|14)\s*k\b|\b(999|925|900|800)\b/i);
   const grade = gradeMatch ? (gradeMatch[1] || gradeMatch[2] || gradeMatch[3] || '') : '';
-  const invoiceNoMatch = digits(invoiceLine).match(/(?:رقم الفاتورة|رقم الفاتوره|invoice\s*(?:no|number|#)|inv\s*#|فاتورة\s+ضريبية)\s*[:：#-]?\s*([a-z0-9\-/]+)/i);
+  const invoiceNoMatch = digits(invoiceLine).match(/(?:رقم الفاتورة|رقم الفاتوره|invoice\s*(?:no|number|#)|inv\s*#|فاتورة\s+ضريبية)\s*[:：#-]?\s*([-a-z0-9/]+)/i);
   const tax = amountAfter(taxLine);
   const making = amountAfter(makingLine);
   const total = amountAfter(totalLine);
