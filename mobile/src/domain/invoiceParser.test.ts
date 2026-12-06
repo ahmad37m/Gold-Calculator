@@ -22,7 +22,7 @@ assert.equal(parsed.makingCost, '180.00');
 assert.equal(parsed.taxAmount, '27.00');
 assert.equal(parsed.total, '2450.00');
 
-const arabicDigits = parseInvoiceText('فاتورة فضة عيار 925\\nالوزن: ٣٫٥٠ جم\\nالإجمالي: ١٬٢٥٠٫٧٥');
+const arabicDigits = parseInvoiceText('فاتورة فضة عيار 925\nالوزن: ٣٫٥٠ جم\nالإجمالي: ١٬٢٥٠٫٧٥');
 assert.equal(arabicDigits.metal, 'silver');
 assert.equal(arabicDigits.grade, '925');
 assert.equal(arabicDigits.weight, '3.50');
