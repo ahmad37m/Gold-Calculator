@@ -62,7 +62,6 @@ export function repairArabicOcrText(rawText: string): string {
     return tokens.map((token, index) => {
       const replacement = replacements.get(index);
       if (replacement) return replacement.value;
-      if (replacement?.count === 0) return '';
       return arabicAliases[token] ?? token;
     }).join('').replace(/الطلب\s+تاريخ/g, 'تاريخ الطلب').replace(/[ \t]{2,}/g, ' ').trim();
   }).join('');
