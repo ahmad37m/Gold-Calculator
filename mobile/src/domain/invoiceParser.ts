@@ -48,7 +48,7 @@ export function repairArabicOcrText(rawText: string): string {
         const group = words.slice(i, i + count);
         if (group.some(x => !/^[\u0600-\u06FF]+$/.test(x.token))) continue;
         const joined = group.map(x => x.token).join('');
-        const repaired = arabicReverse.get(Array.from(joined).reverse().join(''));
+        const repaired = arabicReverse.get(joined);
         if (repaired) {
           replacements.set(group[0].index, {count, value: repaired});
           for (let n = 1; n < count; n++) replacements.set(group[n].index, {count:0,value:''});
