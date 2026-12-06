@@ -65,3 +65,5 @@ jobs:
           retention-days: 14
 
 # Trigger validation after the PDFium compatibility script update.
+
+# Re-run Android validation with the robust PDFium ABI patch.
