@@ -87,3 +87,5 @@ jobs:
 # Revalidate corrected Arabic invoice OCR output
 
 # Re-run Arabic OCR regression suite
+
+# Validate TypeScript and release after OCR fixes
