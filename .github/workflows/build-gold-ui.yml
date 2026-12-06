@@ -67,3 +67,5 @@ jobs:
 # Trigger validation after the PDFium compatibility script update.
 
 # Re-run Android validation with the robust PDFium ABI patch.
+
+# Validate the PDFium 6.2.0 Android release.
