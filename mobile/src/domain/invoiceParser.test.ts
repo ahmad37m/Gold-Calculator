@@ -49,7 +49,7 @@ const repaired = repairArabicOcrText(ocrSample);
 assert.match(repaired, /المنتج الكمية السعر المجموع/);
 assert.match(repaired, /فاتورة ضريبية 19855/);
 assert.match(repaired, /رقم الطلب 230756508/);
-assert.match(repaired, /الرقم الضريبي\\s*:\\s*310241136600003/);
+assert.match(repaired, /الرقم الضريبي\s*:\s*310241136600003/);
 assert.match(repaired, /من/);
 const sampleParsed = parseInvoiceText(ocrSample);
 assert.equal(sampleParsed.invoiceNumber, '19855');
