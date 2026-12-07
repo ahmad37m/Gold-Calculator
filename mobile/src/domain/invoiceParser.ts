@@ -18,24 +18,17 @@ const digits = (value: string) => value
   .replace(/[ \t]+/g, ' ')
   .trim();
 
-// Paddle OCR can return Arabic glyphs in visual (right-to-left) order,
-// sometimes splitting one word into several tokens. Repair only sequences
-// whose reversed spelling is a known invoice term; leave other Arabic intact.
 const arabicTerms = [
   'المنتج','الكمية','السعر','المجموع','ضريبية','قبل','التخفيض','رقم','الطلب','رمز','الفاتورة',
-  'التاريخ','تاريخ','رمز','السعودية','الذهب','للذهب','الفضة','فضة','ذهب','المجوهرات',
-  'مصدرة','من','الرقم','الضريبي','الوزن','الصافي','عيار','كارات','المصنعية',
-  'الإجمالي','النهائي','شامل','الضريبة','المبلغ','المستحق','فاتورة','الجملة',
-  'خيارك','للتوفير','الذكي','جدة','الورود','شارع','ملك','عبدالله','الكمية'
+  'التاريخ','تاريخ','السعودية','الذهب','للذهب','الفضة','فضة','ذهب','المجوهرات','مصدرة','من',
+  'الرقم','الضريبي','الوزن','الصافي','عيار','كارات','المصنعية','الإجمالي','النهائي','شامل',
+  'الضريبة','المبلغ','المستحق','فاتورة','الجملة','خيارك','للتوفير','الذكي','جدة','الورود',
+  'شارع','ملك','عبدالله','ضريبة','القيمة','المضافة','أجور','الصياغة','وزن','قطعة'
 ];
 const arabicReverse = new Map(arabicTerms.map(term => [Array.from(term).reverse().join(''), term]));
 const arabicAliases: Record<string, string> = {
-  'التوفري': 'التوفير',
-  'للتوفري': 'للتوفير',
-  'الذيك': 'الذكي',
-  'الرضييب': 'الضريبي',
-  'ةيبيضر': 'ضريبية',
-  'الرضيبي': 'الضريبي',
+  'التوفري':'التوفير','للتوفري':'للتوفير','الذيك':'الذكي','الرضييب':'الضريبي',
+  'ةيبيضر':'ضريبية','الرضيبي':'الضريبي','ةردصم':'مصدرة','نم':'من'
 };
 
 export function repairArabicOcrText(rawText: string): string {
@@ -43,94 +36,104 @@ export function repairArabicOcrText(rawText: string): string {
   return rawText.split(/(\r?\n)/).map(part => {
     if (/^\r?\n$/.test(part)) return part;
     const tokens = part.split(/(\s+)/);
-    const words = tokens.map((token, index) => ({token, index})).filter(x => /^\s+$/.test(x.token) === false && /[\u0600-\u06FF]/.test(x.token));
+    const words = tokens.map((token, index) => ({token, index}))
+      .filter(x => !/^\s+$/.test(x.token) && /[\u0600-\u06FF]/.test(x.token));
     const replacements = new Map<number, {count:number; value:string}>();
     for (let i = 0; i < words.length; i++) {
       for (let count = Math.min(4, words.length - i); count >= 1; count--) {
         const group = words.slice(i, i + count);
         if (group.some(x => !/^[\u0600-\u06FF]+$/.test(x.token))) continue;
-        const joined = group.map(x => x.token).join('');
-        const repaired = arabicReverse.get(joined);
+        const repaired = arabicReverse.get(group.map(x => x.token).join(''));
         if (repaired) {
-          replacements.set(group[0].index, {count, value: repaired});
+          replacements.set(group[0].index, {count, value:repaired});
           for (let n = 1; n < count; n++) replacements.set(group[n].index, {count:0,value:''});
           i += count - 1;
           break;
         }
       }
     }
-    return tokens.map((token, index) => {
+    return tokens.map((token,index) => {
       const replacement = replacements.get(index);
-      if (replacement) return replacement.value;
-      return arabicAliases[token] ?? token;
-    }).join('').replace(/الطلب\s+تاريخ/g, 'تاريخ الطلب').replace(/[ \t]{2,}/g, ' ').trim();
+      return replacement ? replacement.value : (arabicAliases[token] ?? token);
+    }).join('').replace(/الطلب\s+تاريخ/g,'تاريخ الطلب').replace(/[ \t]{2,}/g,' ').trim();
   }).join('');
 }
 
-const amountAfter = (line: string): string => {
-  const normalized = digits(line);
-  const matches = normalized.match(/(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,3})?/g);
-  return matches?.[matches.length - 1] ?? '';
-};
-
-const validIsoDate = (year: number, month: number, day: number) => {
+const validIsoDate = (year:number, month:number, day:number) => {
   const date = new Date(Date.UTC(year, month - 1, day));
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return '';
-  return [year, String(month).padStart(2, '0'), String(day).padStart(2, '0')].join('-');
+  return [year,String(month).padStart(2,'0'),String(day).padStart(2,'0')].join('-');
 };
 
-function parseDate(text: string): string {
+function parseDate(text:string):string {
   const source = digits(text);
   const iso = source.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
-  if (iso) return validIsoDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+  if (iso) return validIsoDate(+iso[1],+iso[2],+iso[3]);
   const local = source.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](20\d{2})\b/);
-  if (local) return validIsoDate(Number(local[3]), Number(local[2]), Number(local[1]));
-  const monthNames: Record<string, number> = {
-    january:1,february:2,march:3,april:4,may:5,june:6,
-    july:7,august:8,september:9,october:10,november:11,december:12
-  };
-  const named = source.match(/\b(20\d{2})\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday\s+)?(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december)\b/i)
+  if (local) return validIsoDate(+local[3],+local[2],+local[1]);
+  const months:Record<string,number> = {january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12};
+  const named = source.match(/\b(20\d{2})\s+(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s+)?(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december)\b/i)
     ?? source.match(/\b(20\d{2})\s+\w+\s+(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december)\b/i);
-  if (named) return validIsoDate(Number(named[1]), monthNames[named[3].toLowerCase()], Number(named[2]));
+  return named ? validIsoDate(+named[1],months[named[3].toLowerCase()],+named[2]) : '';
+}
+
+const numberPattern = /(?:\d+\s*\/\s*\d+|\d+(?:\.\d{1,4})?)/;
+function valueAfterLabel(lines:string[], label:RegExp, options:{allowNextLine?:boolean; exclude?:RegExp} = {}):string {
+  for (let i=0;i<lines.length;i++) {
+    const line=lines[i];
+    if (!label.test(line) || (options.exclude?.test(line) ?? false)) continue;
+    const rest=line.replace(label,' ').replace(/^\s*[:：#-]?\s*/,' ');
+    const match=rest.match(numberPattern);
+    if (match) return match[0].replace(/\s/g,'');
+    if (options.allowNextLine) {
+      for (let n=i+1;n<Math.min(lines.length,i+3);n++) {
+        if (/^(?:رقم|التاريخ|تاريخ الطلب|مصدرة|صادرة)/i.test(lines[n])) break;
+        const next=lines[n].match(numberPattern);
+        if (next) return next[0].replace(/\s/g,'');
+      }
+    }
+  }
   return '';
 }
 
-export function parseInvoiceText(rawText: string): InvoiceFields {
-  const text = digits(repairArabicOcrText(rawText));
-  const lines = text.split(/[\r\n]+/).map(x => x.trim()).filter(Boolean);
-  const merchantIndex = lines.findIndex(line => /(?:مصدرة\s*من|صادرة\s*من)\s*[:：]?/i.test(line));
-  const merchantLine = merchantIndex >= 0 ? lines[merchantIndex] : '';
-  const merchantInline = merchantLine.replace(/.*?(?:مصدرة\s*من|صادرة\s*من)\s*[:：]?\s*/i, '').trim();
-  const merchant = (merchantInline || (merchantIndex >= 0 ? (lines[merchantIndex + 1] ?? '') : ''))
-    .replace(/\s+(?:السعودية|جدة|الرياض|مكة).*$/i, '')
-    .trim();
-  const firstUseful = lines.find(line => line.length > 2 && !/^صفحة\s*\d+$/i.test(line) && !/(فاتورة|invoice|tax invoice|رقم الفاتورة|المنتج|الكمية|السعر|المجموع)/i.test(line)) ?? '';
-  const invoiceLine = lines.find(line => /(رقم الفاتورة|رقم الفاتوره|invoice\s*(no|number|#)|inv\s*#)/i.test(line))
-    ?? lines.find(line => /فاتورة\s+ضريبية\s+\d+/i.test(line))
-    ?? '';
-  const totalLine = lines.find(line => /(الإجمالي شامل|الإجمالي النهائي|إجمالي الفاتورة|المبلغ المستحق|المجموع الكلي|grand\s*total|amount\s*due|total\s*amount|total\s*incl)/i.test(line))
-    ?? [...lines].reverse().find(line => /(^|\s)(الإجمالي|المجموع|total)(\s|:|$)/i.test(line) && !/(قبل الضريبة|before tax|subtotal)/i.test(line))
-    ?? '';
-  const taxLine = lines.find(line => /(ضريبة القيمة المضافة|ضريبة|\bvat\b|\btax\b)/i.test(line)) ?? '';
-  const makingLine = lines.find(line => /(المصنعية|أجور الصياغة|أجرة الصياغة|making\s*(charge|cost)|labour)/i.test(line)) ?? '';
-  const weightLine = lines.find(line => /(الوزن الصافي|الوزن|وزن القطعة|net\s*weight|\bweight\b|\bwt\b)/i.test(line)) ?? '';
-  const weightMatch = digits(weightLine).match(/(?:الوزن الصافي|الوزن|وزن القطعة|net\s*weight|weight|wt)\s*[:：#-]?\s*(\d+(?:\.\d+)?)/i);
-  const gradeMatch = text.match(/(?:عيار|كارات?)\s*(24|22|21|18|14)\b|\b(24|22|21|18|14)\s*k\b|\b(999|925|900|800)\b/i);
-  const grade = gradeMatch ? (gradeMatch[1] || gradeMatch[2] || gradeMatch[3] || '') : '';
-  const invoiceNoMatch = digits(invoiceLine).match(/(?:رقم الفاتورة|رقم الفاتوره|invoice\s*(?:no|number|#)|inv\s*#|فاتورة\s+ضريبية)\s*[:：#-]?\s*([-a-z0-9/]+)/i);
-  const tax = amountAfter(taxLine);
-  const making = amountAfter(makingLine);
-  const total = amountAfter(totalLine);
-  const metal = /(فضة|فضي|silver|925|999)/i.test(text) && !/(ذهب|gold)/i.test(text) ? 'silver' : 'gold';
+export function parseInvoiceText(rawText:string):InvoiceFields {
+  const repaired=repairArabicOcrText(rawText);
+  const text=digits(repaired);
+  const lines=text.split(/[\r\n]+/).map(x=>x.trim()).filter(Boolean);
+
+  const merchantIndex=lines.findIndex(line=>/(?:مصدرة\s*من|صادرة\s*من)/i.test(line));
+  const merchantLine=merchantIndex>=0?lines[merchantIndex]:'';
+  const merchantInline=merchantLine.replace(/.*?(?:مصدرة\s*من|صادرة\s*من)\s*[:：]?\s*/i,'').trim();
+  const merchant=(merchantInline || (merchantIndex>=0?(lines[merchantIndex+1]??''):''))
+    .replace(/\s+(?:السعودية|جدة|الرياض|مكة).*$/i,'').trim();
+  const firstUseful=lines.find(line=>line.length>2&&!/^صفحة\s*\d+$/i.test(line)&&!/(فاتورة|invoice|tax invoice|رقم الفاتورة|المنتج|الكمية|السعر|المجموع)/i.test(line))??'';
+
+  const invoiceLine=lines.find(line=>/(رقم الفاتورة|رقم الفاتوره|invoice\s*(?:no|number|#)|inv\s*#)/i.test(line))
+    ?? lines.find(line=>/فاتورة\s+ضريبية\s+\d+/i.test(line))??'';
+  const invoiceMatch=invoiceLine.match(/(?:رقم الفاتورة|رقم الفاتوره|invoice\s*(?:no|number|#)|inv\s*#|فاتورة\s+ضريبية)\s*[:：#-]?\s*([a-z0-9][a-z0-9/-]*)/i);
+
+  const total=valueAfterLabel(lines,/(?:الإجمالي\s*(?:النهائي|شامل(?:\s+الضريبة)?)?|إجمالي\s+الفاتورة|المبلغ\s+المستحق|المجموع\s+الكلي|grand\s*total|amount\s*due|total\s*amount|total\s*incl(?:usive)?)/i);
+  const tax=valueAfterLabel(lines,/(?:ضريبة\s+القيمة\s+المضافة|قيمة\s+الضريبة|مبلغ\s+الضريبة|vat\s*(?:amount)?|tax\s*amount)/i,{allowNextLine:true,exclude:/فاتورة\s+ضريبية|رقم|الرقم\s+الضريبي/i});
+  const making=valueAfterLabel(lines,/(?:المصنعية|أجور\s+الصياغة|أجرة\s+الصياغة|making\s*(?:charge|cost)|labour)/i,{allowNextLine:true});
+  const weight=valueAfterLabel(lines,/(?:الوزن\s+الصافي|وزن\s+القطعة|الوزن|وزن|net\s*weight|weight|\bwt\b)/i,{allowNextLine:true,exclude:/وزن\s*(?:الإجمالي|الشحن)/i});
+
+  const gradeLabel= text.match(/(?:عيار|كارات?)\s*[:：-]?\s*(24|22|21|18|14|999|995|916|875|750|585|925|900|800)\b/i)
+    ?? text.match(/\b(24|22|21|18|14)\s*k\b/i);
+  let grade=gradeLabel?.[1]??'';
+  const isSilver=/(فضة|فضي|silver)/i.test(text);
+  if (!grade && isSilver && /\b925\b/.test(text)) grade='925';
+  if (!grade && !isSilver && /\b999\b/.test(text) && /(ذهب|gold)/i.test(text)) grade='999';
+  const metal:'gold'|'silver'=isSilver&&!/(ذهب|gold)/i.test(text)?'silver':'gold';
+
   return {
-    merchant: (merchant || firstUseful).slice(0, 100),
-    invoiceNumber: invoiceNoMatch?.[1] ?? '',
-    invoiceDate: parseDate(text),
+    merchant:(merchant||firstUseful).slice(0,100),
+    invoiceNumber:invoiceMatch?.[1]??'',
+    invoiceDate:parseDate(text),
     metal,
     grade,
-    weight: weightMatch?.[1] ?? '',
+    weight,
     total,
-    makingCost: making,
-    taxAmount: tax,
+    makingCost:making,
+    taxAmount:tax
   };
 }
