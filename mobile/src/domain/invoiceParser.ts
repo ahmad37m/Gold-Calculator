@@ -108,9 +108,16 @@ export function parseInvoiceText(rawText:string):InvoiceFields {
     .replace(/\s+(?:السعودية|جدة|الرياض|مكة).*$/i,'').trim();
   const firstUseful=lines.find(line=>line.length>2&&!/^صفحة\s*\d+$/i.test(line)&&!/(فاتورة|invoice|tax invoice|رقم الفاتورة|المنتج|الكمية|السعر|المجموع)/i.test(line))??'';
 
-  const invoiceLine=lines.find(line=>/(رقم الفاتورة|رقم الفاتوره|invoice\s*(?:no|number|#)|inv\s*#)/i.test(line))
-    ?? lines.find(line=>/فاتورة\s+ضريبية\s+\d+/i.test(line))??'';
-  const invoiceMatch=invoiceLine.match(/(?:رقم الفاتورة|رقم الفاتوره|invoice\s*(?:no|number|#)|inv\s*#|فاتورة\s+ضريبية)\s*[:：#-]?\s*([a-z0-9][a-z0-9/-]*)/i);
+  const invoiceLabel=/(?:رقم الفاتورة|رقم الفاتوره|invoice\\s*(?:no|number|#)|inv\\s*#)/i;
+  let invoiceNumber='';
+  for (let i=0;i<lines.length&&!invoiceNumber;i++) {
+    if (invoiceLabel.test(lines[i])) {
+      const tail=lines[i].replace(invoiceLabel,' ').replace(/^\\s*[:：#-]?\\s*/,' ');
+      invoiceNumber=tail.match(/[a-z0-9][a-z0-9/-]*/i)?.[0]??'';
+      if (!invoiceNumber && lines[i+1]) invoiceNumber=lines[i+1].match(/[a-z0-9][a-z0-9/-]*/i)?.[0]??'';
+    }
+  }
+  if (!invoiceNumber) invoiceNumber=lines.find(line=>/فاتورة\\s+ضريبية\\s+\\d+/i.test(line))?.match(/فاتورة\\s+ضريبية\\s+(\\d+)/i)?.[1]??'';
 
   const total=valueAfterLabel(lines,/(?:الإجمالي\s*(?:النهائي|شامل(?:\s+الضريبة)?)?|إجمالي\s+الفاتورة|المبلغ\s+المستحق|المجموع\s+الكلي|grand\s*total|amount\s*due|total\s*amount|total\s*incl(?:usive)?)/i);
   const tax=valueAfterLabel(lines,/(?:ضريبة\s+القيمة\s+المضافة|قيمة\s+الضريبة|مبلغ\s+الضريبة|vat\s*(?:amount)?|tax\s*amount)/i,{allowNextLine:true,exclude:/فاتورة\s+ضريبية|رقم|الرقم\s+الضريبي/i});
@@ -127,7 +134,7 @@ export function parseInvoiceText(rawText:string):InvoiceFields {
 
   return {
     merchant:(merchant||firstUseful).slice(0,100),
-    invoiceNumber:invoiceMatch?.[1]??'',
+    invoiceNumber,
     invoiceDate:parseDate(text),
     metal,
     grade,
