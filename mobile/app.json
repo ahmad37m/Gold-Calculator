@@ -33,6 +33,14 @@
         {
           "ocr": false
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "useLegacyPackaging": true
+          }
+        }
       ]
     ]
   }
