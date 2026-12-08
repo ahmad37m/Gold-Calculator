@@ -31,7 +31,7 @@ const digits = (value: string) => value
   .trim();
 
 const arabicTerms = [
-  'المنتج','الكمية','السعر','المجموع','ضريبية','قبل','التخفيض','رقم','الطلب','رمز','الفاتورة',
+  'المنتج','الكمية','السعر','المجموع','تعليقة','سبيكة','إماراتية','الاتحاد','جرام','ضريبية','قبل','التخفيض','رقم','الطلب','رمز','الفاتورة',
   'التاريخ','تاريخ','السعودية','الذهب','للذهب','الفضة','فضة','ذهب','المجوهرات','مصدرة','من',
   'الرقم','الضريبي','الوزن','الصافي','عيار','كارات','المصنعية','الإجمالي','النهائي','شامل',
   'الضريبة','المبلغ','المستحق','فاتورة','الجملة','خيارك','للتوفير','الذكي','جدة','الورود',
@@ -114,6 +114,11 @@ function valueAfterLabel(lines:string[], label:RegExp, options:{allowNextLine?:b
     const rest=line.replace(label,' ').replace(/^\s*[:：#-]?\s*/,' ');
     const match=rest.match(numberPattern);
     if (match) return match[0].replace(/\s/g,'');
+    // RTL OCR may place a labeled amount before its Arabic label.
+    const labelIndex=line.search(label);
+    const prefix=labelIndex>=0?line.slice(0,labelIndex):'';
+    const prefixMatches=[...prefix.matchAll(/(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}/g)];
+    if(prefixMatches.length)return prefixMatches[prefixMatches.length-1][0].replace(/,/g,'');
     if (options.allowNextLine) {
       for (let n=i+1;n<Math.min(lines.length,i+3);n++) {
         if (/^(?:رقم|التاريخ|تاريخ الطلب|مصدرة|صادرة)/i.test(lines[n])) break;
@@ -147,15 +152,28 @@ function parseInvoiceItems(text:string):InvoiceItemFields[] {
     const kind:'jewelry'|'bar'|'lira'|'scrap'=/سبيكة|bar/i.test(window)?'bar':/ليرة/i.test(window)?'lira':/كسر/i.test(window)?'scrap':'jewelry';
     found.push({index:i,name,metal,grade,weight,kind});
   }
+  // Product prices may appear before descriptions in PDF reading order.
+  // Prefer explicit discounted values, including RTL lines where the amount precedes its label.
+  const explicitDiscounts=lines.flatMap(line=>{
+    const isBefore=/السعر\\s*قبل\\s*(?:التخفيض|الخصم)|before\\s*discount/i.test(line);
+    const isAfter=/السعر\\s*(?:بعد|بعد\\s+الخصم)|بعد\\s*(?:التخفيض|الخصم)|after\\s*discount|net\\s*price/i.test(line);
+    if(!isBefore&&!isAfter)return [];
+    const values=[...line.matchAll(/(?:\\d{1,3}(?:,\\d{3})+|\\d+)\\.\\d{2}/g)].map(m=>Number(m[0].replace(/,/g,'')));
+    if(isBefore&&values.length>=2)return [values[0]];
+    if(isAfter&&values.length)return [values[values.length-1]];
+    return [];
+  }).filter(value=>Number.isFinite(value)&&value>0);
   const result:InvoiceItemFields[]=[];
-  for(const item of found){
-    const nextItem=found.find(candidate=>candidate.index>item.index);
-    const nearby=lines.slice(item.index,Math.min(nextItem?.index??lines.length,item.index+6)).join(' ');
-    const amounts=[...nearby.matchAll(/(?:ر\.س\s*)?(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})/g)]
+  for(let itemIndex=0;itemIndex<found.length;itemIndex++){
+    const item=found[itemIndex];
+    const nextItem=found[itemIndex+1];
+    const nearby=lines.slice(item.index,Math.min(nextItem?.index??lines.length,item.index+7)).join(' ');
+    const amounts=[...nearby.matchAll(/(?:ر\\.س\\s*)?(\\d{1,3}(?:,\\d{3})+|\\d+)\\.(\\d{2})/g)]
       .map(match=>Number(match[0].replace(/[^0-9.]/g,'')))
       .filter(value=>Number.isFinite(value)&&value>100);
-    const unique=[...new Set(amounts)].slice(0,2);
-    const total=unique.length>=2?String(Math.min(...unique).toFixed(2)):unique.length===1?String(unique[0].toFixed(2)):'';
+    const unique=[...new Set(amounts)];
+    const fallback=unique.length>=2?Math.min(...unique):unique.length===1?unique[0]:0;
+    const total=explicitDiscounts[itemIndex]!==undefined?explicitDiscounts[itemIndex].toFixed(2):fallback?fallback.toFixed(2):'';
     result.push({name:item.name,metal:item.metal,grade:item.grade,weight:item.weight,total,makingCost:'',taxAmount:'',kind:item.kind});
   }
   return result;
