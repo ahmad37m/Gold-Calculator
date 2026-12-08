@@ -128,13 +128,15 @@ function parseInvoiceItems(text:string):InvoiceItemFields[] {
   for(let i=0;i<lines.length;i++){
     const line=lines[i];
     if(/(?:الإجمالي|المجموع|الخصم|الشحن|subtotal|grand\s*total|total\s*weight|\bkg\b)/i.test(line)) continue;
-    if(!/(?:ذهب|فضة|gold|silver|تعليقة|سبيكة|خاتم|قلادة|سوار|حلق|سلسال|ليرة|قطعة|bar|pendant|bracelet|necklace|ring)/i.test(line)) continue;
-    const window=lines.slice(Math.max(0,i-1),Math.min(lines.length,i+4)).join(' ');
-    const metalMatch=window.match(/(ذهب|فضة|gold|silver)/i);
+    const hasProductDescriptor=/(?:تعليقة|سبيكة|خاتم|قلادة|سوار|حلق|سلسال|ليرة|قطعة|bar|pendant|bracelet|necklace|ring)/i.test(line)
+      || /(?:ذهب|فضة|gold|silver).*(?:عيار|كارات?|karat).*(?:جرام|غرام|جم|g)/i.test(line);
+    if(!hasProductDescriptor) continue;
+    const window=lines.slice(i,Math.min(lines.length,i+4)).join(' ');
+    const lineMetal=line.match(/(ذهب|فضة|gold|silver)/i);
     const grade=window.match(/(?:عيار|كارات?)\s*[:：-]?\s*(24|22|21|18|14|999|995|916|875|750|585|925|900|800)\b/i)?.[1]??'';
     const weight=window.match(/(?:\[|\(|وزن)?\s*(\d+(?:[.,]\d+)?)\s*(?:جرام|غرام|جم|g)/i)?.[1]?.replace(',','.')??'';
-    if(!weight||(!metalMatch&&!grade)) continue;
-    const metal:'gold'|'silver'=metalMatch&&/(فضة|silver)/i.test(metalMatch[1])?'silver':'gold';
+    if(!weight||(!lineMetal&&!grade)) continue;
+    const metal:'gold'|'silver'=lineMetal&&/(فضة|silver)/i.test(lineMetal[1])?'silver':'gold';
     if(found.some(item=>item.metal===metal&&item.weight===weight&&item.grade===grade)) continue;
     const name=line.replace(/^[\d\s.,:؛-]+/,'').slice(0,90)|| (metal==='gold'?'ذهب':'فضة');
     const kind:'jewelry'|'bar'|'lira'|'scrap'=/سبيكة|bar/i.test(window)?'bar':/ليرة/i.test(window)?'lira':/كسر/i.test(window)?'scrap':'jewelry';
