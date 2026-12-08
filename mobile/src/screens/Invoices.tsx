@@ -53,7 +53,7 @@ export default function Invoices(){
  function updateItem<K extends keyof InvoiceItemFields>(index:number,key:K,value:InvoiceItemFields[K]){
   setReview(current=>current?{...current,items:current.items.map((item,i)=>i===index?{...item,[key]:value}:item)}:current);
  }
- const saveInvoice=async(addToWallet:boolean)=>{if(!selected||!review)return;const items=review.items??[];if(addToWallet&&(!items.length||items.some(item=>!(number(item.weight)>0)||!(number(item.total)>0)||!(number(item.grade)>0)))){Alert.alert('بيانات القطع غير مكتملة','راجع وزن وعيار وسعر كل قطعة قبل إضافتها إلى المحفظة.');return}if(addToWallet&&review.invoiceDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(review.invoiceDate)){Alert.alert('تحقق من التاريخ','أدخل التاريخ بصيغة YYYY-MM-DD أو اتركه فارغاً ليبقى غير معروف.');return}
+ const saveInvoice=async(addToWallet:boolean)=>{if(!selected||!review)return;const items=review.items??[];if(addToWallet&&(!items.length||items.some(item=>!(number(item.weight)>0)||!(number(item.total)>0)||!(number(item.grade)>0)))){Alert.alert('بيانات القطع غير مكتملة','راجع وزن وعيار وسعر كل قطعة قبل إضافتها إلى المحفظة.');return}if(addToWallet&&review.invoiceDate&&!/^\d{4}-\d{2}-\d{2}$/.test(review.invoiceDate)){Alert.alert('تحقق من التاريخ','أدخل التاريخ بصيغة YYYY-MM-DD أو اتركه فارغاً ليبقى غير معروف.');return}
   const id=String(Date.now());let savedUri='';
   try{
    const extension=selected.type==='pdf'?'pdf':(selected.name.split('.').pop()?.toLowerCase().match(/^(png|webp|jpg|jpeg)$/)?.[1]??'jpg');
