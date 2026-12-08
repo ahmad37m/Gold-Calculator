@@ -123,26 +123,27 @@ function valueAfterLabel(lines:string[], label:RegExp, options:{allowNextLine?:b
 }
 
 function parseInvoiceItems(text:string):InvoiceItemFields[] {
-  const lines=text.split(/[\\r\\n]+/).map(line=>line.trim()).filter(Boolean);
+  const lines=text.split(/[\r\n]+/).map(line=>line.trim()).filter(Boolean);
   const found:{index:number;name:string;metal:'gold'|'silver';grade:string;weight:string;kind:'jewelry'|'bar'|'lira'|'scrap'}[]=[];
   for(let i=0;i<lines.length;i++){
     const line=lines[i];
     const metalMatch=line.match(/(ذهب|فضة|gold|silver)/i);
     if(!metalMatch) continue;
     const window=lines.slice(Math.max(0,i-1),Math.min(lines.length,i+4)).join(' ');
-    const grade=window.match(/(?:عيار|كارات?)\\s*[:：-]?\\s*(24|22|21|18|14|999|995|916|875|750|585|925|900|800)\\b/i)?.[1]??'';
-    const weight=window.match(/(?:\\[|\\(|وزن)?\\s*(\\d+(?:[.,]\\d+)?)\\s*(?:جرام|غرام|جم|g)/i)?.[1]?.replace(',','.')??'';
+    const grade=window.match(/(?:عيار|كارات?)\s*[:：-]?\s*(24|22|21|18|14|999|995|916|875|750|585|925|900|800)\b/i)?.[1]??'';
+    const weight=window.match(/(?:\[|\(|وزن)?\s*(\d+(?:[.,]\d+)?)\s*(?:جرام|غرام|جم|g)/i)?.[1]?.replace(',','.')??'';
     if(!weight) continue;
     const metal:'gold'|'silver'=/(فضة|silver)/i.test(metalMatch[1])?'silver':'gold';
     if(found.some(item=>item.metal===metal&&item.weight===weight&&item.grade===grade)) continue;
-    const name=line.replace(/^[\\d\\s.,:؛-]+/,'').slice(0,90)|| (metal==='gold'?'ذهب':'فضة');
+    const name=line.replace(/^[\d\s.,:؛-]+/,'').slice(0,90)|| (metal==='gold'?'ذهب':'فضة');
     const kind:'jewelry'|'bar'|'lira'|'scrap'=/سبيكة|bar/i.test(window)?'bar':/ليرة/i.test(window)?'lira':/كسر/i.test(window)?'scrap':'jewelry';
     found.push({index:i,name,metal,grade,weight,kind});
   }
   const result:InvoiceItemFields[]=[];
   for(const item of found){
-    const nextItem=found.find(candidate=>candidate.index>item.index);\n    const nearby=lines.slice(item.index,Math.min(nextItem?.index??lines.length,item.index+6)).join(' ');
-    const amounts=[...nearby.matchAll(/(?:ر\\.س\\s*)?(\\d{1,3}(?:,\\d{3})+|\\d+)\\.(\\d{2})/g)]
+    const nextItem=found.find(candidate=>candidate.index>item.index);
+    const nearby=lines.slice(item.index,Math.min(nextItem?.index??lines.length,item.index+6)).join(' ');
+    const amounts=[...nearby.matchAll(/(?:ر\.س\s*)?(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})/g)]
       .map(match=>Number(match[0].replace(/[^0-9.]/g,'')))
       .filter(value=>Number.isFinite(value)&&value>100);
     const unique=[...new Set(amounts)];
