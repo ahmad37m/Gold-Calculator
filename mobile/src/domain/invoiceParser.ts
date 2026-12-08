@@ -131,7 +131,7 @@ function parseInvoiceItems(text:string):InvoiceItemFields[] {
     if(!metalMatch) continue;
     const window=lines.slice(Math.max(0,i-1),Math.min(lines.length,i+4)).join(' ');
     const grade=window.match(/(?:عيار|كارات?)\\s*[:：-]?\\s*(24|22|21|18|14|999|995|916|875|750|585|925|900|800)\\b/i)?.[1]??'';
-    const weight=window.match(/(?:\\[|\\(|وزن)?\\s*(\\d+(?:[.,]\\d+)?)\\s*(?:جرام|غرام|جم|g)\\b/i)?.[1]?.replace(',','.')??'';
+    const weight=window.match(/(?:\\[|\\(|وزن)?\\s*(\\d+(?:[.,]\\d+)?)\\s*(?:جرام|غرام|جم|g)/i)?.[1]?.replace(',','.')??'';
     if(!weight) continue;
     const metal:'gold'|'silver'=/(فضة|silver)/i.test(metalMatch[1])?'silver':'gold';
     if(found.some(item=>item.metal===metal&&item.weight===weight&&item.grade===grade)) continue;
