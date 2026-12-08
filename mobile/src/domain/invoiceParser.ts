@@ -189,7 +189,10 @@ export function parseInvoiceText(rawText:string):InvoiceFields {
   if (!grade && !isSilver && /\b999\b/.test(text) && /(ذهب|gold)/i.test(text)) grade='999';
   const metal:'gold'|'silver'=isSilver&&!/(ذهب|gold)/i.test(text)?'silver':'gold';
 
-  const items=parseInvoiceItems(text);\n\n  return {\n    items,\n    merchant:(merchant||firstUseful).slice(0,100),
+  const items=parseInvoiceItems(text);
+
+  return {
+    items,\n    merchant:(merchant||firstUseful).slice(0,100),
     invoiceNumber,
     invoiceDate:parseDate(text),
     metal,
