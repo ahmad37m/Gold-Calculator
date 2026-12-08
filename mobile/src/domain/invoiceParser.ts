@@ -176,7 +176,7 @@ export function parseInvoiceText(rawText:string):InvoiceFields {
   }
   if (!invoiceNumber) invoiceNumber=lines.map(line=>line.match(/فاتورة\s+ضريبية\s*[:：#-]?\s*(\d{3,})/i)?.[1]??'').find(Boolean)??'';
 
-  const total=valueAfterLabel(lines,/(?:الإجمالي\s*(?:النهائي|شامل(?:\s+الضريبة)?)?|إجمالي\s+الفاتورة|المبلغ\s+المستحق|المجموع\s+الكلي|grand\s*total|amount\s*due|total\s*amount|total\s*incl(?:usive)?)/i,{allowNextLine:true});
+  const total=valueAfterLabel(lines,/(?:الإجمالي\s*(?:النهائي|شامل(?:\s+الضريبة)?)?|إجمالي\s+(?:الفاتورة|الطلب|الطلبية)|المبلغ\s+المستحق|المجموع\s+الكلي|grand\s*total|amount\s*due|total\s*amount|total\s*incl(?:usive)?)/i,{allowNextLine:true});
   const tax=valueAfterLabel(lines,/(?:ضريبة\s+القيمة\s+المضافة|قيمة\s+الضريبة|مبلغ\s+الضريبة|vat\s*(?:amount)?|tax\s*amount)/i,{allowNextLine:true,exclude:/فاتورة\s+ضريبية|رقم|الرقم\s+الضريبي/i});
   const making=valueAfterLabel(lines,/(?:المصنعية|أجور\s+الصياغة|أجرة\s+الصياغة|making\s*(?:charge|cost)|labour)/i,{allowNextLine:true});
   const weight=valueAfterLabel(lines,/(?:الوزن\s+الصافي|وزن\s+القطعة|الوزن|وزن|net\s*weight|weight|\bwt\b)/i,{allowNextLine:true,exclude:/وزن\s*(?:الإجمالي|الشحن)/i});
