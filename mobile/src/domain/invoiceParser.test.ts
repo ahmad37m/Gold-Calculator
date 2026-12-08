@@ -67,6 +67,8 @@ assert.equal(taxHeader.total,'');
 assert.equal(taxHeader.weight,'');
 assert.equal(taxHeader.grade,'');
 assert.match(repairArabicOcrText('فاتورة ةيبيضر 19855'),/فاتورة ضريبية 19855/);
+assert.equal(repairArabicOcrText('ليصافت عفدلا :غلبملا'), 'تفاصيل الدفع :المبلغ');
+assert.equal(repairArabicOcrText(' 11,654.73'), 'ر.س  11,654.73');
 
 const productWithHallmark=parseInvoiceText('فضة\nخاتم فضة 925\nالوزن: 4.20 جم\nالإجمالي: 320 ريال');
 assert.equal(productWithHallmark.metal,'silver');
