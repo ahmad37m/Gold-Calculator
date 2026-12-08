@@ -41,6 +41,14 @@
             "useLegacyPackaging": true
           }
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#D7B66A",
+          "defaultChannel": "reminders"
+        }
       ]
     ]
   }
