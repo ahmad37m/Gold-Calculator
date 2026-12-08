@@ -26,7 +26,8 @@
     "react-native-nitro-modules": "^0.37.1",
     "react-native-pdf-jsi": "6.2.0",
     "expo-clipboard": "~8.0.8",
-    "expo-image-manipulator": "~14.0.8"
+    "expo-image-manipulator": "~14.0.8",
+    "expo-notifications": "~0.32.15"
   },
   "devDependencies": {
     "@types/react": "~19.1.10",
