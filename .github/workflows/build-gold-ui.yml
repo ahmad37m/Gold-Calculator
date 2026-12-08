@@ -35,6 +35,7 @@ jobs:
           npx --yes tsx src/domain/gold.test.ts
           npx --yes tsx src/domain/workbook.test.ts
           npx --yes tsx src/domain/invoiceParser.test.ts
+          npx --yes tsx src/services/invoiceOcrDownload.test.ts
       - name: TypeScript validation
         working-directory: mobile
         run: npx tsc --noEmit
