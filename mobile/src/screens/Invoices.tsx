@@ -53,7 +53,7 @@ export default function Invoices(){
  function updateItem<K extends keyof InvoiceItemFields>(index:number,key:K,value:InvoiceItemFields[K]){
   setReview(current=>current?{...current,items:current.items.map((item,i)=>i===index?{...item,[key]:value}:item)}:current);
  }
- const saveInvoice=async(addToWallet:boolean)=>{if(!selected||!review)return;const items=review.items??[];if(addToWallet&&(!items.length||items.some(item=>!(number(item.weight)>0)||!(number(item.total)>0)||!(number(item.grade)>0)))){Alert.alert('بيانات القطع غير مكتملة','راجع وزن وعيار وسعر كل قطعة قبل إضافتها إلى المحفظة.');return}if(addToWallet&&review.invoiceDate&&!/^\d{4}-\d{2}-\d{2}$/.test(review.invoiceDate)){Alert.alert('تحقق من التاريخ','أدخل التاريخ بصيغة YYYY-MM-DD أو اتركه فارغاً ليبقى غير معروف.');return}
+ const saveInvoice=async(addToWallet:boolean)=>{if(!selected||!review)return;const items=review.items??[];const incomplete=items.map((item,index)=>({index:index+1,fields:[...(number(item.weight)>0?[]:['الوزن']),...(number(item.grade)>0?[]:['العيار']),...(number(item.total)>0?[]:['السعر'])]})).filter(item=>item.fields.length);if(addToWallet&&(!items.length||incomplete.length)){Alert.alert('بيانات القطع غير مكتملة',!items.length?'لم يتم اكتشاف أي قطعة. راجع بيانات الفاتورة.':incomplete.map(item=>'القطعة '+item.index+': '+item.fields.join('، ')).join('\n'));return}if(addToWallet&&review.invoiceDate&&!/^\d{4}-\d{2}-\d{2}$/.test(review.invoiceDate)){Alert.alert('تحقق من التاريخ','أدخل التاريخ بصيغة YYYY-MM-DD أو اتركه فارغاً ليبقى غير معروف.');return}
   const id=String(Date.now());let savedUri='';
   try{
    const extension=selected.type==='pdf'?'pdf':(selected.name.split('.').pop()?.toLowerCase().match(/^(png|webp|jpg|jpeg)$/)?.[1]??'jpg');
@@ -92,6 +92,7 @@ export default function Invoices(){
     <Field label="اسم القطعة" value={item.name} onChange={value=>updateItem(index,'name',value)}/>
     <Choice label="المعدن" value={item.metal} options={[{id:'gold',label:'ذهب'},{id:'silver',label:'فضة'}]} onChange={value=>updateItem(index,'metal',value as 'gold'|'silver')}/>
     <Field label="العيار" value={item.grade} onChange={value=>updateItem(index,'grade',value)} keyboardType="numeric"/>
+    {item.metal==='silver'&&item.kind==='bar'&&<Text style={s.note}>لم يظهر عيار الفضة في الفاتورة؛ القيمة 999 افتراضية وقابلة للتعديل. تحقق من ختم السبيكة قبل الحفظ.</Text>}
     <Field label="الوزن بالجرام" value={item.weight} onChange={value=>updateItem(index,'weight',value)} keyboardType="decimal-pad"/>
     <Field label="سعر القطعة بعد الخصم (ريال)" value={item.total} onChange={value=>updateItem(index,'total',value)} keyboardType="decimal-pad"/>
     <Field label="المصنعية (ريال)" value={item.makingCost} onChange={value=>updateItem(index,'makingCost',value)} keyboardType="decimal-pad"/>
