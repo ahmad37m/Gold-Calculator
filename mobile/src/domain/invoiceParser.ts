@@ -54,7 +54,7 @@ const arabicAliases: Record<string, string> = {
   'ملاتسا':'استلام','تانايب':'بيانات','ليوحتلا':'التحويل','يكنبلا':'البنكي','ءاغلا':'إلغاء',
   'مسالا':'الاسم','يثلاثلا':'الثلاثي','دمحأ':'أحمد','دمحم':'محمد','يحارلا':'الراجحي',
   'ناونعلا':'العنوان','يديربلا':'البريدي','ىنبملا':'المبنى','يفاضلإا':'الإضافي',
-  'رارقلإا':'الإقرار','عومجم':'مجموع','مصخ':'خصم','ليامجإ':'إجمالي'
+  'رارقلإا':'الإقرار','عومجم':'مجموع','مصخ':'خصم','ليامجإ':'إجمالي','إجمايل':'إجمالي','اجمايل':'إجمالي'
 };
 
 export function repairArabicOcrText(rawText: string): string {
@@ -155,10 +155,10 @@ function parseInvoiceItems(text:string):InvoiceItemFields[] {
   // Product prices may appear before descriptions in PDF reading order.
   // Prefer explicit discounted values, including RTL lines where the amount precedes its label.
   const explicitDiscounts=lines.flatMap(line=>{
-    const isBefore=/السعر\\s*قبل\\s*(?:التخفيض|الخصم)|before\\s*discount/i.test(line);
-    const isAfter=/السعر\\s*(?:بعد|بعد\\s+الخصم)|بعد\\s*(?:التخفيض|الخصم)|after\\s*discount|net\\s*price/i.test(line);
+    const isBefore=/السعر\s*قبل\s*(?:التخفيض|الخصم)|before\s*discount/i.test(line);
+    const isAfter=/السعر\s*(?:بعد|بعد\s+الخصم)|بعد\s*(?:التخفيض|الخصم)|after\s*discount|net\s*price/i.test(line);
     if(!isBefore&&!isAfter)return [];
-    const values=[...line.matchAll(/(?:\\d{1,3}(?:,\\d{3})+|\\d+)\\.\\d{2}/g)].map(m=>Number(m[0].replace(/,/g,'')));
+    const values=[...line.matchAll(/(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}/g)].map(m=>Number(m[0].replace(/,/g,'')));
     if(isBefore&&values.length>=2)return [values[0]];
     if(isAfter&&values.length)return [values[values.length-1]];
     return [];
@@ -168,7 +168,7 @@ function parseInvoiceItems(text:string):InvoiceItemFields[] {
     const item=found[itemIndex];
     const nextItem=found[itemIndex+1];
     const nearby=lines.slice(item.index,Math.min(nextItem?.index??lines.length,item.index+7)).join(' ');
-    const amounts=[...nearby.matchAll(/(?:ر\\.س\\s*)?(\\d{1,3}(?:,\\d{3})+|\\d+)\\.(\\d{2})/g)]
+    const amounts=[...nearby.matchAll(/(?:ر\.س\s*)?(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})/g)]
       .map(match=>Number(match[0].replace(/[^0-9.]/g,'')))
       .filter(value=>Number.isFinite(value)&&value>100);
     const unique=[...new Set(amounts)];
@@ -202,7 +202,7 @@ export function parseInvoiceText(rawText:string):InvoiceFields {
   }
   if (!invoiceNumber) invoiceNumber=lines.map(line=>line.match(/فاتورة\s+ضريبية\s*[:：#-]?\s*(\d{3,})/i)?.[1]??'').find(Boolean)??'';
 
-  const total=valueAfterLabel(lines,/(?:الإجمالي\s*(?:النهائي|شامل(?:\s+الضريبة)?)?|إجمالي\s+(?:الفاتورة|الطلب|الطلبية)|المبلغ\s+المستحق|المجموع\s+الكلي|grand\s*total|amount\s*due|total\s*amount|total\s*incl(?:usive)?)/i,{allowNextLine:true});
+  const total=valueAfterLabel(lines,/(?:الإجمالي\s*(?:النهائي|شامل(?:\s+الضريبة)?)?|إجمالي\s+(?:الفاتورة|الطلب|الطلبية)|المبلغ(?:\s+المستحق)?|المجموع\s+الكلي|grand\s*total|amount\s*due|total\s*amount|total\s*incl(?:usive)?)/i,{allowNextLine:true});
   const tax=valueAfterLabel(lines,/(?:ضريبة\s+القيمة\s+المضافة|قيمة\s+الضريبة|مبلغ\s+الضريبة|vat\s*(?:amount)?|tax\s*amount)/i,{allowNextLine:true,exclude:/فاتورة\s+ضريبية|رقم|الرقم\s+الضريبي/i});
   const making=valueAfterLabel(lines,/(?:المصنعية|أجور\s+الصياغة|أجرة\s+الصياغة|making\s*(?:charge|cost)|labour)/i,{allowNextLine:true});
   const weight=valueAfterLabel(lines,/(?:الوزن\s+الصافي|وزن\s+القطعة|الوزن|وزن|net\s*weight|weight|\bwt\b)/i,{allowNextLine:true,exclude:/وزن\s*(?:الإجمالي|الشحن)/i});
