@@ -128,6 +128,7 @@ function parseInvoiceItems(text:string):InvoiceItemFields[] {
   for(let i=0;i<lines.length;i++){
     const line=lines[i];
     if(/(?:الإجمالي|المجموع|الخصم|الشحن|subtotal|grand\s*total|total\s*weight|\bkg\b)/i.test(line)) continue;
+    if(!/(?:ذهب|فضة|gold|silver|تعليقة|سبيكة|خاتم|قلادة|سوار|حلق|سلسال|ليرة|قطعة|bar|pendant|bracelet|necklace|ring)/i.test(line)) continue;
     const window=lines.slice(Math.max(0,i-1),Math.min(lines.length,i+4)).join(' ');
     const metalMatch=window.match(/(ذهب|فضة|gold|silver)/i);
     const grade=window.match(/(?:عيار|كارات?)\s*[:：-]?\s*(24|22|21|18|14|999|995|916|875|750|585|925|900|800)\b/i)?.[1]??'';
