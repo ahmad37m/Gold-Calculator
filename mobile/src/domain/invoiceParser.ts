@@ -134,7 +134,9 @@ function parseInvoiceItems(text:string):InvoiceItemFields[] {
     const hasProductDescriptor=/(?:تعليقة|سبيكة|خاتم|قلادة|سوار|حلق|سلسال|ليرة|قطعة|bar|pendant|bracelet|necklace|ring)/i.test(line)
       || /(?:ذهب|فضة|gold|silver).*(?:عيار|كارات?|karat).*(?:جرام|غرام|جم|g)/i.test(line);
     if(!hasProductDescriptor) continue;
-    const window=lines.slice(i,Math.min(lines.length,i+4)).join(' ');
+    const nextDescriptorIndex=lines.findIndex((candidate,index)=>index>i&&/(?:تعليقة|سبيكة|خاتم|قلادة|سوار|حلق|سلسال|ليرة|قطعة|bar|pendant|bracelet|necklace|ring)/i.test(candidate));
+    const windowEnd=Math.min(lines.length,i+4,nextDescriptorIndex>=0?nextDescriptorIndex:lines.length);
+    const window=lines.slice(i,windowEnd).join(' ');
     const lineMetal=window.match(/(ذهب|فضة|gold|silver)/i);
     const grade=window.match(/(?:عيار|كارات?)\s*[:：-]?\s*(24|22|21|18|14|999|995|916|875|750|585|925|900|800)\b/i)?.[1]??'';
     const weight=window.match(/(?:\[|\(|وزن)?\s*(\d+(?:[.,]\d+)?)\s*(?:جرام|غرام|جم|g)/i)?.[1]?.replace(',','.')??'';
