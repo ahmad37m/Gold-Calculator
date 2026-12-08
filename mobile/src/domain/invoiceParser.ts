@@ -99,8 +99,11 @@ function parseDate(text:string):string {
   if (local) return validIsoDate(+local[3],+local[2],+local[1]);
   const months:Record<string,number> = {january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12};
   const named = source.match(/\b(20\d{2})\s+(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s+)?(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december)\b/i)
+    ?? source.match(/\b(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december)\s+(20\d{2})\b/i)
     ?? source.match(/\b(20\d{2})\s+\w+\s+(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december)\b/i);
-  return named ? validIsoDate(+named[1],months[named[3].toLowerCase()],+named[2]) : '';
+  if (!named) return '';
+  if (/^20\d{2}$/.test(named[1])) return validIsoDate(+named[1],months[named[3].toLowerCase()],+named[2]);
+  return validIsoDate(+named[3],months[named[2].toLowerCase()],+named[1]);
 }
 
 const numberPattern = /(?:\d+\s*\/\s*\d+|\d+(?:\.\d{1,4})?)/;
@@ -132,14 +135,14 @@ function parseInvoiceItems(text:string):InvoiceItemFields[] {
       || /(?:ذهب|فضة|gold|silver).*(?:عيار|كارات?|karat).*(?:جرام|غرام|جم|g)/i.test(line);
     if(!hasProductDescriptor) continue;
     const window=lines.slice(i,Math.min(lines.length,i+4)).join(' ');
-    const lineMetal=line.match(/(ذهب|فضة|gold|silver)/i);
+    const lineMetal=window.match(/(ذهب|فضة|gold|silver)/i);
     const grade=window.match(/(?:عيار|كارات?)\s*[:：-]?\s*(24|22|21|18|14|999|995|916|875|750|585|925|900|800)\b/i)?.[1]??'';
     const weight=window.match(/(?:\[|\(|وزن)?\s*(\d+(?:[.,]\d+)?)\s*(?:جرام|غرام|جم|g)/i)?.[1]?.replace(',','.')??'';
     if(!weight||(!lineMetal&&!grade)) continue;
     const metal:'gold'|'silver'=lineMetal&&/(فضة|silver)/i.test(lineMetal[1])?'silver':'gold';
     if(found.some(item=>item.metal===metal&&item.weight===weight&&item.grade===grade)) continue;
     const name=line.replace(/^[\d\s.,:؛-]+/,'').slice(0,90)|| (metal==='gold'?'ذهب':'فضة');
-    const kind:'jewelry'|'bar'|'lira'|'scrap'=/سبيكة|bar/i.test(line)?'bar':/ليرة/i.test(line)?'lira':/كسر/i.test(line)?'scrap':'jewelry';
+    const kind:'jewelry'|'bar'|'lira'|'scrap'=/سبيكة|bar/i.test(window)?'bar':/ليرة/i.test(window)?'lira':/كسر/i.test(window)?'scrap':'jewelry';
     found.push({index:i,name,metal,grade,weight,kind});
   }
   const result:InvoiceItemFields[]=[];
