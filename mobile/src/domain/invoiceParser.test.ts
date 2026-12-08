@@ -93,6 +93,7 @@ const multiItem=parseInvoiceText(`
 `);
 assert.equal(multiItem.invoiceNumber,'19855');
 assert.equal(multiItem.invoiceDate,'2026-01-19');
+assert.equal(multiItem.total,'24128.54');
 assert.equal(multiItem.items.length,2);
 assert.equal(multiItem.items[0].metal,'gold');
 assert.equal(multiItem.items[0].grade,'24');
