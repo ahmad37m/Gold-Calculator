@@ -12,7 +12,7 @@ let service: PaddleOcrService | null = null;
 let servicePromise: Promise<PaddleOcrService> | null = null;
 
 const modelCache = new Directory(Paths.document, 'ocr-models');
-const MAX_OCR_IMAGE_DIMENSION = 1800;
+const MAX_OCR_IMAGE_DIMENSION = 1400;
 
 async function loadCachedModel(
   name: string,
@@ -121,21 +121,25 @@ async function readPreparedImage(uri: string, onProgress?: OcrProgress): Promise
     onProgress?.('جارٍ فحص أبعاد صورة الفاتورة…');
     const { width, height } = await getImageDimensions(uri);
     const longestSide = Math.max(width, height);
-    if (longestSide > MAX_OCR_IMAGE_DIMENSION) {
-      const scale = MAX_OCR_IMAGE_DIMENSION / longestSide;
-      onProgress?.('جارٍ تصغير الصورة مع الحفاظ على تناسبها ووضوح النص…');
-      const resized = await ImageManipulator.manipulateAsync(
-        uri,
-        [{
+    const actions = longestSide > MAX_OCR_IMAGE_DIMENSION
+      ? [{
           resize: {
-            width: Math.max(1, Math.round(width * scale)),
-            height: Math.max(1, Math.round(height * scale)),
+            width: Math.max(1, Math.round(width * Math.min(1, MAX_OCR_IMAGE_DIMENSION / longestSide))),
+            height: Math.max(1, Math.round(height * Math.min(1, MAX_OCR_IMAGE_DIMENSION / longestSide))),
           },
-        }],
-        { compress: 0.9, format: ImageManipulator.SaveFormat.JPEG },
-      );
-      preparedUri = resized.uri;
-    }
+        }]
+      : [];
+    onProgress?.(longestSide > MAX_OCR_IMAGE_DIMENSION
+      ? 'جارٍ تصغير الصورة لتقليل استهلاك الذاكرة…'
+      : 'جارٍ تهيئة الصورة بصيغة متوافقة مع محرك القراءة…');
+    // Re-encode every source as JPEG to normalize HEIC/PNG/EXIF orientation
+    // before passing its bytes to the native OCR canvas pipeline.
+    const normalized = await ImageManipulator.manipulateAsync(
+      uri,
+      actions,
+      { compress: 0.86, format: ImageManipulator.SaveFormat.JPEG },
+    );
+    preparedUri = normalized.uri;
     const buffer = await new File(preparedUri).arrayBuffer();
     if (buffer.byteLength === 0) throw new Error('ملف صورة الفاتورة فارغ أو تعذر قراءته.');
     return buffer;
