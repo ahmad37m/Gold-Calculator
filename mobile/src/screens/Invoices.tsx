@@ -7,7 +7,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Clipboard from 'expo-clipboard';
 import {File, Paths} from 'expo-file-system';
 import {extractInvoicePdf, recognizeInvoiceImage} from '../services/invoiceOcr';
-import {parseInvoiceText, repairArabicOcrText, type InvoiceFields} from '../domain/invoiceParser';
+import {parseInvoiceText, repairArabicOcrText, type InvoiceFields, type InvoiceItemFields} from '../domain/invoiceParser';
 
 const C={bg:'#0B1210',panel:'#121D19',panel2:'#17251F',line:'#26372F',gold:'#D7B66A',text:'#F4F0E6',muted:'#9AA79E',red:'#E58B83'};
 const INVOICE_KEY='gold-calculator.invoices.v1';
@@ -37,7 +37,6 @@ export default function Invoices(){
  const [pages,setPages]=useState(1);
  const [processing,setProcessing]=useState(false);
  const [progress,setProgress]=useState('');
- const [itemKind,setItemKind]=useState<'jewelry'|'bar'|'lira'|'scrap'>('jewelry');
  const [viewing,setViewing]=useState<InvoiceRecord|null>(null);
 
  useEffect(()=>{let active=true;AsyncStorage.getItem(INVOICE_KEY).then(raw=>{if(active&&raw){const data=JSON.parse(raw);if(Array.isArray(data))setInvoices(data)}}).catch(()=>Alert.alert('تعذر فتح الأرشيف','تعذر قراءة الفواتير المحفوظة محلياً.')).finally(()=>{if(active)setLoaded(true)});return()=>{active=false}},[]);
@@ -51,7 +50,8 @@ export default function Invoices(){
 
  const copyFullText=async()=>{const textToCopy=viewing?.rawText??'';if(!textToCopy.trim()){Alert.alert('لا يوجد نص','لا يوجد نص لنسخه.');return}try{await Clipboard.setStringAsync(textToCopy);Alert.alert('تم النسخ','تم نسخ النص الكامل للفاتورة.')}catch{Alert.alert('تعذر النسخ','لم يتمكن التطبيق من نسخ النص.')}};
  const update=(key:keyof InvoiceFields,value:string)=>setReview(current=>current?{...current,[key]:value}:current);
- const saveInvoice=async(addToWallet:boolean)=>{if(!selected||!review)return;const weight=number(review.weight),total=number(review.total),grade=number(review.grade);if(addToWallet&&(!(weight>0)||!(total>0)||!(grade>0))){Alert.alert('بيانات القطعة غير مكتملة','أدخل الوزن والعيار وإجمالي المبلغ المدفوع بشكل صحيح قبل إضافة المقتنى إلى المحفظة.');return}if(addToWallet&&review.invoiceDate&&!/^\d{4}-\d{2}-\d{2}$/.test(review.invoiceDate)){Alert.alert('تحقق من التاريخ','أدخل التاريخ بصيغة YYYY-MM-DD أو اتركه فارغاً ليبقى غير معروف.');return}
+ const updateItem=(index:number,key:keyof InvoiceItemFields,value:string)=>setReview(current=>current?{...current,items:current.items.map((item,i)=>i===index?{...item,[key]:value}:item)}:current);
+ const saveInvoice=async(addToWallet:boolean)=>{if(!selected||!review)return;const items=review.items??[];if(addToWallet&&(!items.length||items.some(item=>!(number(item.weight)>0)||!(number(item.total)>0)||!(number(item.grade)>0)))){Alert.alert('بيانات القطع غير مكتملة','راجع وزن وعيار وسعر كل قطعة قبل إضافتها إلى المحفظة.');return}if(addToWallet&&review.invoiceDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(review.invoiceDate)){Alert.alert('تحقق من التاريخ','أدخل التاريخ بصيغة YYYY-MM-DD أو اتركه فارغاً ليبقى غير معروف.');return}
   const id=String(Date.now());let savedUri='';
   try{
    const extension=selected.type==='pdf'?'pdf':(selected.name.split('.').pop()?.toLowerCase().match(/^(png|webp|jpg|jpeg)$/)?.[1]??'jpg');
@@ -59,8 +59,8 @@ export default function Invoices(){
    const record:InvoiceRecord={...review,id,fileName:selected.name,fileUri:savedUri,fileType:selected.type,rawText,confidence,pages,createdAt:new Date().toISOString()};
    const nextInvoices=[record,...invoices];
    const writes:[string,string][]=[[INVOICE_KEY,JSON.stringify(nextInvoices)]];
-   if(addToWallet){const walletRaw=await AsyncStorage.getItem(WALLET_KEY);const wallet:WalletRecord[]=walletRaw?JSON.parse(walletRaw):[];const walletItem:WalletRecord={id:'invoice-'+id,name:(review.merchant||review.invoiceNumber||'مقتنى من فاتورة').trim(),metal:review.metal,grade,weight,buyPrice:total,buyDate:review.invoiceDate||'',buyDateUnknown:!review.invoiceDate,buyPriceApprox:false,makingCost:number(review.makingCost),taxAmount:number(review.taxAmount),source:'purchase',kind:itemKind,zakatEnabled:true};writes.push([WALLET_KEY,JSON.stringify([walletItem,...wallet])]);}
-   await AsyncStorage.multiSet(writes as [string,string][]);setInvoices(nextInvoices);setSelected(null);setReview(null);setRawText('');setProgress('');Alert.alert('تم الحفظ',addToWallet?'حُفظت الفاتورة وأُضيف المقتنى إلى المحفظة المحلية.':'حُفظت الفاتورة في الأرشيف المحلي فقط.');
+   if(addToWallet){const walletRaw=await AsyncStorage.getItem(WALLET_KEY);const wallet:WalletRecord[]=walletRaw?JSON.parse(walletRaw):[];const walletItems:WalletRecord[]=items.map((item,index)=>({id:'invoice-'+id+'-'+index,name:(item.name||review.merchant||'مقتنى من فاتورة').trim(),metal:item.metal,grade:number(item.grade),weight:number(item.weight),buyPrice:number(item.total),buyDate:review.invoiceDate||'',buyDateUnknown:!review.invoiceDate,buyPriceApprox:false,makingCost:number(item.makingCost),taxAmount:number(item.taxAmount),source:'purchase',kind:item.kind,zakatEnabled:true}));writes.push([WALLET_KEY,JSON.stringify([...walletItems,...wallet])]);}
+   await AsyncStorage.multiSet(writes as [string,string][]);setInvoices(nextInvoices);setSelected(null);setReview(null);setRawText('');setProgress('');Alert.alert('تم الحفظ',addToWallet?'حُفظت الفاتورة وأُضيفت '+items.length+' قطعة مستقلة إلى المحفظة المحلية.':'حُفظت الفاتورة في الأرشيف المحلي فقط.');
   }catch(error){if(savedUri){try{new File(savedUri).delete()}catch{}}Alert.alert('تعذر الحفظ','لم يتم حفظ الفاتورة. لم نغيّر المحفظة. حاول مرة أخرى.');}
  };
  const deleteInvoice=(record:InvoiceRecord)=>Alert.alert('حذف الفاتورة','سيتم حذف سجل الفاتورة ونسختها المحلية من هذا الجهاز.',[{text:'إلغاء',style:'cancel'},{text:'حذف',style:'destructive',onPress:()=>{void(async()=>{try{const next=invoices.filter(item=>item.id!==record.id);await AsyncStorage.setItem(INVOICE_KEY,JSON.stringify(next));setInvoices(next);try{new File(record.fileUri).delete()}catch{}if(viewing?.id===record.id)setViewing(null)}catch{Alert.alert('تعذر الحذف','حاول مرة أخرى.')}})()}}]);
@@ -82,19 +82,26 @@ export default function Invoices(){
    {fieldInput('merchant','المتجر / اسم البائع')}
    {fieldInput('invoiceNumber','رقم الفاتورة')}
    {fieldInput('invoiceDate','تاريخ الفاتورة (ميلادي YYYY-MM-DD)')}
-   <Choice label="المعدن" value={review.metal} options={[{id:'gold',label:'ذهب'},{id:'silver',label:'فضة'}]} onChange={value=>update('metal',value as 'gold'|'silver')}/>
-   {fieldInput('grade','العيار','numeric')}
-   {fieldInput('weight','الوزن بالجرام','decimal-pad')}
-   {fieldInput('total','إجمالي المبلغ المدفوع شامل الضريبة (ريال)','decimal-pad')}
-   {fieldInput('makingCost','المصنعية (ريال)','decimal-pad')}
-   {fieldInput('taxAmount','الضريبة (ريال)','decimal-pad')}
+   <Text style={s.cardTitle}>القطع المكتشفة ({review.items?.length??0})</Text>
+   {(review.items??[]).map((item,index)=><View key={index} style={s.itemCard}>
+    <Text style={s.cardTitle}>القطعة {index+1}</Text>
+    <Field label="اسم القطعة" value={item.name} onChange={value=>updateItem(index,'name',value)}/>
+    <Choice label="المعدن" value={item.metal} options={[{id:'gold',label:'ذهب'},{id:'silver',label:'فضة'}]} onChange={value=>updateItem(index,'metal',value)}/>
+    <Field label="العيار" value={item.grade} onChange={value=>updateItem(index,'grade',value)} keyboardType="numeric"/>
+    <Field label="الوزن بالجرام" value={item.weight} onChange={value=>updateItem(index,'weight',value)} keyboardType="decimal-pad"/>
+    <Field label="سعر القطعة بعد الخصم (ريال)" value={item.total} onChange={value=>updateItem(index,'total',value)} keyboardType="decimal-pad"/>
+    <Field label="المصنعية (ريال)" value={item.makingCost} onChange={value=>updateItem(index,'makingCost',value)} keyboardType="decimal-pad"/>
+    <Field label="الضريبة (ريال)" value={item.taxAmount} onChange={value=>updateItem(index,'taxAmount',value)} keyboardType="decimal-pad"/>
+    <Choice label="نوع المقتنى" value={item.kind} options={[{id:'jewelry',label:'مشغولات'},{id:'bar',label:'سبيكة'},{id:'lira',label:'ليرة'},{id:'scrap',label:'كسر'}]} onChange={value=>updateItem(index,'kind',value)}/>
+   </View>)}
+   {fieldInput('total','إجمالي الفاتورة المدفوع شامل الضريبة (ريال)','decimal-pad')}
    <View style={s.divider}/>
    <Text style={s.cardTitle}>النص المستخرج</Text>
    <Text style={s.extracted} numberOfLines={9}>{rawText}</Text>
    <Button label="عرض النص كاملاً" icon="document-text-outline" onPress={()=>setViewing({id:'preview',fileName:selected?.name??'',fileUri:selected?.uri??'',fileType:selected?.type??'image',rawText,confidence,pages,createdAt:'',...review})} secondary/>
    <View style={s.divider}/>
    <Button label="حفظ الفاتورة في الأرشيف فقط" icon="save-outline" onPress={()=>void saveInvoice(false)}/>
-   <Choice label="نوع المقتنى عند الإضافة للمحفظة" value={itemKind} options={[{id:'jewelry',label:'مشغولات'},{id:'bar',label:'سبيكة'},{id:'lira',label:'ليرة'},{id:'scrap',label:'كسر'}]} onChange={value=>setItemKind(value as typeof itemKind)}/>
+   <Text style={s.note}>ستُضاف كل قطعة كسجل مستقل وبنوع المقتنى المحدد داخل بطاقتها.</Text>
    <Button label="حفظ الفاتورة وإضافة القطعة للمحفظة" icon="wallet-outline" onPress={()=>void saveInvoice(true)} secondary/>
    <Text style={s.note}>لن تُضاف أي قطعة إلى المحفظة إلا عند ضغط زر الإضافة أعلاه. لا توجد خانة للفصوص؛ سجل المقتنيات يعتمد وزن الذهب الصافي.</Text>
   </View>}
@@ -107,5 +114,5 @@ export default function Invoices(){
 }
 const s=StyleSheet.create({
  header:{flexDirection:'row-reverse',alignItems:'center',gap:12,marginBottom:16},headerIcon:{width:46,height:46,borderRadius:15,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center'},eyebrow:{color:C.gold,fontSize:10,textAlign:'right'},title:{color:C.text,fontSize:23,fontWeight:'800',textAlign:'right',marginTop:4},subtitle:{color:C.muted,fontSize:11,textAlign:'right',marginTop:5,lineHeight:17},
- card:{backgroundColor:C.panel,borderColor:C.line,borderWidth:1,borderRadius:17,padding:14,marginBottom:13},cardTitle:{color:C.text,fontSize:14,fontWeight:'800',textAlign:'right',marginBottom:8},note:{color:C.muted,fontSize:10,textAlign:'right',lineHeight:17,marginTop:6,marginBottom:7},buttonRow:{flexDirection:'row-reverse',gap:8},action:{flexDirection:'row-reverse',alignItems:'center',justifyContent:'center',gap:8,backgroundColor:C.gold,borderRadius:12,padding:13,marginTop:10,flex:1,minHeight:46},secondary:{backgroundColor:C.panel2,borderWidth:1,borderColor:C.line},actionText:{color:C.bg,fontSize:11,fontWeight:'800'},selected:{flexDirection:'row-reverse',alignItems:'center',gap:9,padding:11,backgroundColor:C.panel2,borderRadius:12,marginTop:12},white:{color:C.text,fontSize:12,textAlign:'right'},muted:{color:C.muted,fontSize:10,textAlign:'right',marginTop:4},status:{color:C.gold,fontSize:11,textAlign:'right',marginTop:10,lineHeight:18},field:{marginTop:10},label:{color:C.muted,fontSize:11,textAlign:'right',marginBottom:6},input:{height:52,borderRadius:11,borderWidth:1,borderColor:C.line,backgroundColor:C.bg,color:C.text,textAlign:'right',textAlignVertical:'center',includeFontPadding:false,fontSize:15,lineHeight:22,paddingHorizontal:12,paddingVertical:10},choices:{flexDirection:'row-reverse',flexWrap:'wrap',gap:7},choice:{paddingHorizontal:12,paddingVertical:9,borderRadius:10,backgroundColor:C.panel2,borderWidth:1,borderColor:C.line},choiceActive:{borderColor:C.gold,backgroundColor:'#302B20'},divider:{height:1,backgroundColor:C.line,marginVertical:12},extracted:{color:C.text,fontSize:11,lineHeight:19,textAlign:'right',writingDirection:'rtl',marginVertical:8},listHeader:{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between'},count:{color:C.gold,fontWeight:'800'},invoiceRow:{flexDirection:'row-reverse',alignItems:'center',gap:10,paddingVertical:12,borderTopWidth:1,borderColor:C.line},rowActions:{flexDirection:'row-reverse',gap:16,paddingHorizontal:5},footer:{color:C.muted,fontSize:10,textAlign:'right',lineHeight:18,marginVertical:8},modalBackdrop:{flex:1,backgroundColor:'#000B',justifyContent:'center',padding:18},modal:{maxHeight:'80%',backgroundColor:C.panel,borderColor:C.line,borderWidth:1,borderRadius:18,padding:16},modalActions:{flexDirection:'row-reverse',alignItems:'center',gap:14},copyButton:{flexDirection:'row-reverse',alignItems:'center',gap:5,paddingVertical:7,paddingHorizontal:9,borderRadius:9,backgroundColor:C.panel2,borderWidth:1,borderColor:C.line},copyText:{color:C.gold,fontSize:11,fontWeight:'800'}
+ card:{backgroundColor:C.panel,borderColor:C.line,borderWidth:1,borderRadius:17,padding:14,marginBottom:13},cardTitle:{color:C.text,fontSize:14,fontWeight:'800',textAlign:'right',marginBottom:8},note:{color:C.muted,fontSize:10,textAlign:'right',lineHeight:17,marginTop:6,marginBottom:7},buttonRow:{flexDirection:'row-reverse',gap:8},action:{flexDirection:'row-reverse',alignItems:'center',justifyContent:'center',gap:8,backgroundColor:C.gold,borderRadius:12,padding:13,marginTop:10,flex:1,minHeight:46},secondary:{backgroundColor:C.panel2,borderWidth:1,borderColor:C.line},actionText:{color:C.bg,fontSize:11,fontWeight:'800'},selected:{flexDirection:'row-reverse',alignItems:'center',gap:9,padding:11,backgroundColor:C.panel2,borderRadius:12,marginTop:12},white:{color:C.text,fontSize:12,textAlign:'right'},muted:{color:C.muted,fontSize:10,textAlign:'right',marginTop:4},status:{color:C.gold,fontSize:11,textAlign:'right',marginTop:10,lineHeight:18},field:{marginTop:10},label:{color:C.muted,fontSize:11,textAlign:'right',marginBottom:6},input:{height:52,borderRadius:11,borderWidth:1,borderColor:C.line,backgroundColor:C.bg,color:C.text,textAlign:'right',textAlignVertical:'center',includeFontPadding:false,fontSize:15,lineHeight:22,paddingHorizontal:12,paddingVertical:10},choices:{flexDirection:'row-reverse',flexWrap:'wrap',gap:7},choice:{paddingHorizontal:12,paddingVertical:9,borderRadius:10,backgroundColor:C.panel2,borderWidth:1,borderColor:C.line},choiceActive:{borderColor:C.gold,backgroundColor:'#302B20'},divider:{height:1,backgroundColor:C.line,marginVertical:12},extracted:{color:C.text,fontSize:11,lineHeight:19,textAlign:'right',writingDirection:'rtl',marginVertical:8},listHeader:{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between'},count:{color:C.gold,fontWeight:'800'},invoiceRow:{flexDirection:'row-reverse',alignItems:'center',gap:10,paddingVertical:12,borderTopWidth:1,borderColor:C.line},rowActions:{flexDirection:'row-reverse',gap:16,paddingHorizontal:5},itemCard:{borderWidth:1,borderColor:C.line,borderRadius:12,padding:10,marginTop:12,backgroundColor:C.panel2},footer:{color:C.muted,fontSize:10,textAlign:'right',lineHeight:18,marginVertical:8},modalBackdrop:{flex:1,backgroundColor:'#000B',justifyContent:'center',padding:18},modal:{maxHeight:'80%',backgroundColor:C.panel,borderColor:C.line,borderWidth:1,borderRadius:18,padding:16},modalActions:{flexDirection:'row-reverse',alignItems:'center',gap:14},copyButton:{flexDirection:'row-reverse',alignItems:'center',gap:5,paddingVertical:7,paddingHorizontal:9,borderRadius:9,backgroundColor:C.panel2,borderWidth:1,borderColor:C.line},copyText:{color:C.gold,fontSize:11,fontWeight:'800'}
 });
