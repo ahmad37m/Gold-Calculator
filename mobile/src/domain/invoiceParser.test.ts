@@ -132,6 +132,52 @@ assert.equal(merchantDateOrder.items[1].weight,'1000');
 assert.equal(merchantDateOrder.items[1].kind,'bar');
 assert.equal(merchantDateOrder.total,'24128.54');
 
+
+const dewanOcr=parseInvoiceText(`
+فاتورة
+المنتج الكمية السعر المجموع
+ر.س 11,654.73 1
+11,398.33 ر.س السعر قبل التخفيض : 11,654.73 ر.س
+ر.س 11,654.73
+خيارات المنتج
+الجملة خيارك للتوفير الذكي 1
+ر.س 13,016.58 1
+12,730.22 ر.س السعر قبل التخفيض : 13,016.58 ر.س
+ر.س 13,016.58
+خيارات المنتج
+الجملة خيارك للتوفير الذكي 1
+فاتورة ضريبية #19855
+رقم الطلب : 230756508
+Monday 19 January 2026 | تاريخ الفاتورة
+09:19 PM
+مصدرة من :
+ديوان الذهب للذهب والمجوهرات ديوان الذهب
+تفاصيل الدفع :
+ر.س 24,128.54 :المبلغ
+طريقة الدفع: مصرف الراجحي
+اجمالي الوزن: ١٫٠٢ كجم
+ةقيلعت عيار 24 ] 20 جرام[
+SKU stk_00554
+ةقيلعتب من ذهب
+الوزن : ٢٠ جم
+ةكيبس ةضف ةيتاراما
+SKU stk_00163
+الوزن : ١٠٠٠ جم
+إجمايل الطلب 24,128.54 ر.س
+`);
+assert.equal(dewanOcr.invoiceNumber,'19855');
+assert.equal(dewanOcr.invoiceDate,'2026-01-19');
+assert.equal(dewanOcr.total,'24128.54');
+assert.equal(dewanOcr.items.length,2);
+assert.equal(dewanOcr.items[0].metal,'gold');
+assert.equal(dewanOcr.items[0].grade,'24');
+assert.equal(dewanOcr.items[0].weight,'20');
+assert.equal(dewanOcr.items[0].total,'11398.33');
+assert.equal(dewanOcr.items[1].metal,'silver');
+assert.equal(dewanOcr.items[1].weight,'1000');
+assert.equal(dewanOcr.items[1].total,'12730.22');
+assert.equal(dewanOcr.items[1].kind,'bar');
+
 const noData=parseInvoiceText('فاتورة مشتريات');
 assert.equal(noData.total,'');
 assert.equal(noData.weight,'');
