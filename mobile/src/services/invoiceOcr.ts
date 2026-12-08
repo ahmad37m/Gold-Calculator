@@ -151,8 +151,10 @@ async function readPreparedImage(uri: string, onProgress?: OcrProgress): Promise
 }
 
 async function recognizeUri(uri: string, onProgress?: OcrProgress): Promise<{ text: string; confidence: number }> {
-  const buffer = await readPreparedImage(uri, onProgress);
+  // Initialize the native ONNX sessions before allocating the image buffer,
+  // so the model and a full-resolution image do not compete for memory.
   const engine = await getOcrService(onProgress);
+  const buffer = await readPreparedImage(uri, onProgress);
   onProgress?.('جارٍ تحليل صورة الفاتورة واستخراج النص…');
   const result = await engine.recognize(buffer, { flatten: true });
   return { text: result.text, confidence: result.confidence };
