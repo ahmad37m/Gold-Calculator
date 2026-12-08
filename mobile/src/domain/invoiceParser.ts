@@ -143,7 +143,9 @@ function parseInvoiceItems(text:string):InvoiceItemFields[] {
     const windowEnd=Math.min(lines.length,i+4,nextDescriptorIndex>=0?nextDescriptorIndex:lines.length);
     const window=lines.slice(i,windowEnd).join(' ');
     const lineMetal=window.match(/(ذهب|فضة|gold|silver)/i);
-    const grade=window.match(/(?:عيار|كارات?)\s*[:：-]?\s*(24|22|21|18|14|999|995|916|875|750|585|925|900|800)\b/i)?.[1]??'';
+    const detectedGrade=window.match(/(?:عيار|كارات?)\s*[:：-]?\s*(24|22|21|18|14|999|995|916|875|750|585|925|900|800)\b/i)?.[1]??'';
+    // If a silver bar's invoice omits purity, use an editable provisional 999 and flag it in review.
+    const grade=detectedGrade || (/(?:سبيكة|bar)/i.test(window)&&/(?:فضة|silver)/i.test(window)?'999':'');
     const weight=window.match(/(?:\[|\(|وزن)?\s*(\d+(?:[.,]\d+)?)\s*(?:جرام|غرام|جم|g)/i)?.[1]?.replace(',','.')??'';
     if(!weight||(!lineMetal&&!grade)) continue;
     const metal:'gold'|'silver'=lineMetal&&/(فضة|silver)/i.test(lineMetal[1])?'silver':'gold';
