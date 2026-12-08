@@ -65,7 +65,7 @@ export default function Invoices(){
  };
  const deleteInvoice=(record:InvoiceRecord)=>Alert.alert('حذف الفاتورة','سيتم حذف سجل الفاتورة ونسختها المحلية من هذا الجهاز.',[{text:'إلغاء',style:'cancel'},{text:'حذف',style:'destructive',onPress:()=>{void(async()=>{try{const next=invoices.filter(item=>item.id!==record.id);await AsyncStorage.setItem(INVOICE_KEY,JSON.stringify(next));setInvoices(next);try{new File(record.fileUri).delete()}catch{}if(viewing?.id===record.id)setViewing(null)}catch{Alert.alert('تعذر الحذف','حاول مرة أخرى.')}})()}}]);
 
- const fieldInput=(key:keyof InvoiceFields,label:string,keyboardType:'default'|'decimal-pad'|'numeric'='default',placeholder='')=><Field label={label} value={review?.[key]??''} onChange={value=>update(key,value)} keyboardType={keyboardType} placeholder={placeholder||'لم يتم التعرف تلقائياً؛ أدخل القيمة'} />;
+ const itemTotals=(review?.items??[]).reduce((sum,item)=>sum+number(item.total),0);\n const roundingHalala=review&&review.items?.length?Math.round((number(review.total)-itemTotals)*100):0;\n const fieldInput=(key:keyof InvoiceFields,label:string,keyboardType:'default'|'decimal-pad'|'numeric'='default',placeholder='')=><Field label={label} value={review?.[key]??''} onChange={value=>update(key,value)} keyboardType={keyboardType} placeholder={placeholder||'لم يتم التعرف تلقائياً؛ أدخل القيمة'} />;
  return <View>
   <View style={s.header}><View style={{flex:1}}><Text style={s.eyebrow}>إدارة المشتريات</Text><Text style={s.title}>الفواتير والمشتريات</Text><Text style={s.subtitle}>اقرأ فواتير الذهب والفضة وراجع بياناتها قبل الحفظ.</Text></View><View style={s.headerIcon}><Ionicons name="receipt-outline" size={24} color={C.gold}/></View></View>
   <View style={s.card}><Text style={s.cardTitle}>إضافة فاتورة جديدة</Text><Text style={s.note}>اختر صورة من المعرض أو التقط صورة أو استورد ملف PDF. تتم قراءة المحتوى داخل الجهاز ولا تُرفع صور الفواتير إلى أي خادم.</Text>
@@ -94,7 +94,7 @@ export default function Invoices(){
     <Field label="الضريبة (ريال)" value={item.taxAmount} onChange={value=>updateItem(index,'taxAmount',value)} keyboardType="decimal-pad"/>
     <Choice label="نوع المقتنى" value={item.kind} options={[{id:'jewelry',label:'مشغولات'},{id:'bar',label:'سبيكة'},{id:'lira',label:'ليرة'},{id:'scrap',label:'كسر'}]} onChange={value=>updateItem(index,'kind',value)}/>
    </View>)}
-   {fieldInput('total','إجمالي الفاتورة المدفوع شامل الضريبة (ريال)','decimal-pad')}
+   {fieldInput('total','إجمالي الفاتورة المدفوع شامل الضريبة (ريال)','decimal-pad')}\n   {!!review.items?.length&&Math.abs(roundingHalala)===1&&<Text style={s.note}>فرق تقريب محاسبي: هللة واحدة بين مجموع أسعار القطع وإجمالي الفاتورة. سيُحفظ إجمالي الفاتورة كما ورد في المستند.</Text>}
    <View style={s.divider}/>
    <Text style={s.cardTitle}>النص المستخرج</Text>
    <Text style={s.extracted} numberOfLines={9}>{rawText}</Text>
