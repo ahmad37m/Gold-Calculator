@@ -105,6 +105,33 @@ assert.equal(multiItem.items[1].weight,'1000');
 assert.equal(multiItem.items[1].total,'12730.22');
 assert.equal(multiItem.items[1].kind,'bar');
 
+
+const merchantDateOrder=parseInvoiceText(`
+ديوان الذهب للذهب والمجوهرات ديوان الذهب
+فاتورة ضريبية #19855
+Monday 19 January 2026
+تعليقة
+عيار 24
+20 جرام
+11,654.73 ر.س
+السعر بعد التخفيض 11,398.33 ر.س
+سبيكة فضة إماراتية
+1000 جرام
+13,016.58 ر.س
+السعر بعد الخصم 12,730.22 ر.س
+إجمالي الطلب 24,128.54 ر.س
+`);
+assert.equal(merchantDateOrder.invoiceDate,'2026-01-19');
+assert.equal(merchantDateOrder.items.length,2);
+assert.equal(merchantDateOrder.items[0].metal,'gold');
+assert.equal(merchantDateOrder.items[0].grade,'24');
+assert.equal(merchantDateOrder.items[0].weight,'20');
+assert.equal(merchantDateOrder.items[0].total,'11398.33');
+assert.equal(merchantDateOrder.items[1].metal,'silver');
+assert.equal(merchantDateOrder.items[1].weight,'1000');
+assert.equal(merchantDateOrder.items[1].kind,'bar');
+assert.equal(merchantDateOrder.total,'24128.54');
+
 const noData=parseInvoiceText('فاتورة مشتريات');
 assert.equal(noData.total,'');
 assert.equal(noData.weight,'');
