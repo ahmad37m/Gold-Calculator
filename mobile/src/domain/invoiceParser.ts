@@ -146,7 +146,7 @@ function parseInvoiceItems(text:string):InvoiceItemFields[] {
     const amounts=[...nearby.matchAll(/(?:ر\.س\s*)?(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})/g)]
       .map(match=>Number(match[0].replace(/[^0-9.]/g,'')))
       .filter(value=>Number.isFinite(value)&&value>100);
-    const unique=[...new Set(amounts)];
+    const unique=[...new Set(amounts)].slice(0,2);
     const total=unique.length>=2?String(Math.min(...unique).toFixed(2)):unique.length===1?String(unique[0].toFixed(2)):'';
     result.push({name:item.name,metal:item.metal,grade:item.grade,weight:item.weight,total,makingCost:'',taxAmount:'',kind:item.kind});
   }
