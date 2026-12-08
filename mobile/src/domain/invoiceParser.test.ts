@@ -76,6 +76,34 @@ assert.equal(productWithHallmark.grade,'925');
 assert.equal(productWithHallmark.weight,'4.20');
 assert.equal(productWithHallmark.total,'320');
 
+
+const multiItem=parseInvoiceText(`
+ديوان الذهب للذهب والمجوهرات
+فاتورة ضريبية #19855
+2026 Monday 19 January
+تعليقة ذهب عيار 24 [20 جرام]
+السعر قبل التخفيض 11,654.73 ر.س
+السعر بعد الخصم 11,398.33 ر.س
+سبيكة فضة إماراتية [1000 جرام]
+السعر قبل التخفيض 13,016.58 ر.س
+السعر بعد الخصم 12,730.22 ر.س
+إجمالي السلة 24,671.31 ر.س
+الخصم 542.77 ر.س
+إجمالي الطلب 24,128.54 ر.س
+`);
+assert.equal(multiItem.invoiceNumber,'19855');
+assert.equal(multiItem.invoiceDate,'2026-01-19');
+assert.equal(multiItem.items.length,2);
+assert.equal(multiItem.items[0].metal,'gold');
+assert.equal(multiItem.items[0].grade,'24');
+assert.equal(multiItem.items[0].weight,'20');
+assert.equal(multiItem.items[0].total,'11398.33');
+assert.equal(multiItem.items[0].kind,'jewelry');
+assert.equal(multiItem.items[1].metal,'silver');
+assert.equal(multiItem.items[1].weight,'1000');
+assert.equal(multiItem.items[1].total,'12730.22');
+assert.equal(multiItem.items[1].kind,'bar');
+
 const noData=parseInvoiceText('فاتورة مشتريات');
 assert.equal(noData.total,'');
 assert.equal(noData.weight,'');
