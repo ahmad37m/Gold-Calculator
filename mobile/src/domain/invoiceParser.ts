@@ -139,7 +139,7 @@ function parseInvoiceItems(text:string):InvoiceItemFields[] {
     const metal:'gold'|'silver'=lineMetal&&/(فضة|silver)/i.test(lineMetal[1])?'silver':'gold';
     if(found.some(item=>item.metal===metal&&item.weight===weight&&item.grade===grade)) continue;
     const name=line.replace(/^[\d\s.,:؛-]+/,'').slice(0,90)|| (metal==='gold'?'ذهب':'فضة');
-    const kind:'jewelry'|'bar'|'lira'|'scrap'=/سبيكة|bar/i.test(window)?'bar':/ليرة/i.test(window)?'lira':/كسر/i.test(window)?'scrap':'jewelry';
+    const kind:'jewelry'|'bar'|'lira'|'scrap'=/سبيكة|bar/i.test(line)?'bar':/ليرة/i.test(line)?'lira':/كسر/i.test(line)?'scrap':'jewelry';
     found.push({index:i,name,metal,grade,weight,kind});
   }
   const result:InvoiceItemFields[]=[];
