@@ -192,7 +192,8 @@ export function parseInvoiceText(rawText:string):InvoiceFields {
   const items=parseInvoiceItems(text);
 
   return {
-    items,\n    merchant:(merchant||firstUseful).slice(0,100),
+    items,
+    merchant:(merchant||firstUseful).slice(0,100),
     invoiceNumber,
     invoiceDate:parseDate(text),
     metal,
