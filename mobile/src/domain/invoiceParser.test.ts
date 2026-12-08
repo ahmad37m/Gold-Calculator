@@ -175,6 +175,7 @@ assert.equal(dewanOcr.items[0].weight,'20');
 assert.equal(dewanOcr.items[0].total,'11398.33');
 assert.equal(dewanOcr.items[1].metal,'silver');
 assert.equal(dewanOcr.items[1].weight,'1000');
+assert.equal(dewanOcr.items[1].grade,'999');
 assert.equal(dewanOcr.items[1].total,'12730.22');
 assert.equal(dewanOcr.items[1].kind,'bar');
 
