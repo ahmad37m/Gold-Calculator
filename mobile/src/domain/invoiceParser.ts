@@ -1,4 +1,16 @@
+export type InvoiceItemFields = {
+  name: string;
+  metal: 'gold' | 'silver';
+  grade: string;
+  weight: string;
+  total: string;
+  makingCost: string;
+  taxAmount: string;
+  kind: 'jewelry' | 'bar' | 'lira' | 'scrap';
+};
+
 export type InvoiceFields = {
+  items: InvoiceItemFields[];
   merchant: string;
   invoiceNumber: string;
   invoiceDate: string;
@@ -110,6 +122,36 @@ function valueAfterLabel(lines:string[], label:RegExp, options:{allowNextLine?:b
   return '';
 }
 
+function parseInvoiceItems(text:string):InvoiceItemFields[] {
+  const lines=text.split(/[\\r\\n]+/).map(line=>line.trim()).filter(Boolean);
+  const found:{index:number;name:string;metal:'gold'|'silver';grade:string;weight:string;kind:'jewelry'|'bar'|'lira'|'scrap'}[]=[];
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i];
+    const metalMatch=line.match(/(ذهب|فضة|gold|silver)/i);
+    if(!metalMatch) continue;
+    const window=lines.slice(Math.max(0,i-1),Math.min(lines.length,i+4)).join(' ');
+    const grade=window.match(/(?:عيار|كارات?)\\s*[:：-]?\\s*(24|22|21|18|14|999|995|916|875|750|585|925|900|800)\\b/i)?.[1]??'';
+    const weight=window.match(/(?:\\[|\\(|وزن)?\\s*(\\d+(?:[.,]\\d+)?)\\s*(?:جرام|غرام|جم|g)\\b/i)?.[1]?.replace(',','.')??'';
+    if(!weight) continue;
+    const metal:'gold'|'silver'=/(فضة|silver)/i.test(metalMatch[1])?'silver':'gold';
+    if(found.some(item=>item.metal===metal&&item.weight===weight&&item.grade===grade)) continue;
+    const name=line.replace(/^[\\d\\s.,:؛-]+/,'').slice(0,90)|| (metal==='gold'?'ذهب':'فضة');
+    const kind:'jewelry'|'bar'|'lira'|'scrap'=/سبيكة|bar/i.test(window)?'bar':/ليرة/i.test(window)?'lira':/كسر/i.test(window)?'scrap':'jewelry';
+    found.push({index:i,name,metal,grade,weight,kind});
+  }
+  const result:InvoiceItemFields[]=[];
+  for(const item of found){
+    const nearby=lines.slice(Math.max(0,item.index-2),Math.min(lines.length,item.index+7)).join(' ');
+    const amounts=[...nearby.matchAll(/(?:ر\\.س\\s*)?(\\d{1,3}(?:,\\d{3})+|\\d+)\\.(\\d{2})/g)]
+      .map(match=>Number(match[0].replace(/[^0-9.]/g,'')))
+      .filter(value=>Number.isFinite(value)&&value>100);
+    const unique=[...new Set(amounts)];
+    const total=unique.length>=2?String(Math.min(...unique).toFixed(2)):unique.length===1?String(unique[0].toFixed(2)):'';
+    result.push({name:item.name,metal:item.metal,grade:item.grade,weight:item.weight,total,makingCost:'',taxAmount:'',kind:item.kind});
+  }
+  return result;
+}
+
 export function parseInvoiceText(rawText:string):InvoiceFields {
   const repaired=repairArabicOcrText(rawText);
   const text=digits(repaired);
@@ -146,8 +188,7 @@ export function parseInvoiceText(rawText:string):InvoiceFields {
   if (!grade && !isSilver && /\b999\b/.test(text) && /(ذهب|gold)/i.test(text)) grade='999';
   const metal:'gold'|'silver'=isSilver&&!/(ذهب|gold)/i.test(text)?'silver':'gold';
 
-  return {
-    merchant:(merchant||firstUseful).slice(0,100),
+  const items=parseInvoiceItems(text);\n\n  return {\n    items,\n    merchant:(merchant||firstUseful).slice(0,100),
     invoiceNumber,
     invoiceDate:parseDate(text),
     metal,
