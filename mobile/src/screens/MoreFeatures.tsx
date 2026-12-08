@@ -1,5 +1,6 @@
 import React,{useEffect,useMemo,useState} from 'react';
-import {Alert,Linking,Pressable,ScrollView,StyleSheet,Switch,Text,TextInput,View} from 'react-native';
+import {Alert,Linking,Platform,Pressable,ScrollView,StyleSheet,Switch,Text,TextInput,View} from 'react-native';
+import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {Ionicons} from '@expo/vector-icons';
 import type {LiveMetalPrices} from '../services/prices';
@@ -22,7 +23,8 @@ export default function MoreFeatures({prices}:{prices:LiveMetalPrices}){
  const [wallet,setWallet]=useState<WalletItem[]>([]);
  const [reminders,setReminders]=useState<Reminder[]>([]);
  const [settings,setSettings]=useState({zakatMethod:'all',nisab:'silver',currency:'SAR',notifications:true});
- const [ready,setReady]=useState(false);\n const [haulConfirmed,setHaulConfirmed]=useState(false);
+ const [ready,setReady]=useState(false);
+ const [haulConfirmed,setHaulConfirmed]=useState(false);
  const [budget,setBudget]=useState('15000'),[weddingKarat,setWeddingKarat]=useState('21'),[making,setMaking]=useState('25'),[vat,setVat]=useState('15'),[city,setCity]=useState(''),[marketQuery,setMarketQuery]=useState('سوق ذهب');
  const [reminderTitle,setReminderTitle]=useState(''),[reminderDate,setReminderDate]=useState(''),[reminderNote,setReminderNote]=useState('');
  useEffect(()=>{let active=true;(async()=>{try{const [w,r,p]=await Promise.all([AsyncStorage.getItem(WALLET_KEY),AsyncStorage.getItem(REMINDER_KEY),AsyncStorage.getItem(SETTINGS_KEY)]);if(!active)return;if(w){const x=JSON.parse(w);if(Array.isArray(x))setWallet(x)}if(r){const x=JSON.parse(r);if(Array.isArray(x))setReminders(x)}if(p)setSettings(v=>({...v,...JSON.parse(p)}))}catch{Alert.alert('تنبيه','تعذر تحميل بعض البيانات المحلية.')}finally{if(active)setReady(true)}})();return()=>{active=false}},[]);
