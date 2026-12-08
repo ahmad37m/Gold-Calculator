@@ -141,7 +141,7 @@ function parseInvoiceItems(text:string):InvoiceItemFields[] {
   }
   const result:InvoiceItemFields[]=[];
   for(const item of found){
-    const nearby=lines.slice(Math.max(0,item.index-2),Math.min(lines.length,item.index+7)).join(' ');
+    const nextItem=found.find(candidate=>candidate.index>item.index);\n    const nearby=lines.slice(item.index,Math.min(nextItem?.index??lines.length,item.index+6)).join(' ');
     const amounts=[...nearby.matchAll(/(?:ر\\.س\\s*)?(\\d{1,3}(?:,\\d{3})+|\\d+)\\.(\\d{2})/g)]
       .map(match=>Number(match[0].replace(/[^0-9.]/g,'')))
       .filter(value=>Number.isFinite(value)&&value>100);
