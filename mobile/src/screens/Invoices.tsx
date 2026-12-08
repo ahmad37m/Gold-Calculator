@@ -49,8 +49,10 @@ export default function Invoices(){
  const processFile=async()=>{if(!selected)return;let lastStage='بدء قراءة الفاتورة…';const reportStage=(stage:string)=>{lastStage=stage;setProgress(stage)};setProcessing(true);reportStage(selected.type==='pdf'?'جارٍ فحص صفحات PDF…':'جارٍ فحص صورة الفاتورة…');try{const result=selected.type==='pdf'?await extractInvoicePdf(selected.uri,(current,total)=>reportStage('معالجة صفحة '+current+' من '+total+'…'),reportStage):await recognizeInvoiceImage(selected.uri,reportStage);if(!result.text.trim()){Alert.alert('لم يُعثر على نص واضح','جرّب صورة أوضح، أو ملف PDF يحتوي نصاً قابلاً للقراءة.');reportStage('لم يُستخرج نص من الملف.');return}const correctedText=repairArabicOcrText(result.text);setRawText(correctedText);setConfidence(result.confidence);setPages(result.pages);setReview(parseInvoiceText(correctedText));reportStage('اكتمل الاستخراج. راجع الحقول وصححها قبل الحفظ.')}catch(error){const message=error instanceof Error?error.message:'حدث خطأ أثناء قراءة الفاتورة.';Alert.alert('تعذر استخراج الفاتورة','آخر مرحلة: '+lastStage+'\n\n'+message+'\n\nأعد المحاولة. إذا تكرر الخطأ، أرسل لنا نص هذه الرسالة لتحديد موضع التعطل.')}finally{setProcessing(false)}};
 
  const copyFullText=async()=>{const textToCopy=viewing?.rawText??'';if(!textToCopy.trim()){Alert.alert('لا يوجد نص','لا يوجد نص لنسخه.');return}try{await Clipboard.setStringAsync(textToCopy);Alert.alert('تم النسخ','تم نسخ النص الكامل للفاتورة.')}catch{Alert.alert('تعذر النسخ','لم يتمكن التطبيق من نسخ النص.')}};
- const update=(key:keyof InvoiceFields,value:string)=>setReview(current=>current?{...current,[key]:value}:current);
- const updateItem=(index:number,key:keyof InvoiceItemFields,value:string)=>setReview(current=>current?{...current,items:current.items.map((item,i)=>i===index?{...item,[key]:value}:item)}:current);
+ const update=(key:Exclude<keyof InvoiceFields,'items'>,value:string)=>setReview(current=>current?{...current,[key]:value}:current);
+ function updateItem<K extends keyof InvoiceItemFields>(index:number,key:K,value:InvoiceItemFields[K]){
+  setReview(current=>current?{...current,items:current.items.map((item,i)=>i===index?{...item,[key]:value}:item)}:current);
+ }
  const saveInvoice=async(addToWallet:boolean)=>{if(!selected||!review)return;const items=review.items??[];if(addToWallet&&(!items.length||items.some(item=>!(number(item.weight)>0)||!(number(item.total)>0)||!(number(item.grade)>0)))){Alert.alert('بيانات القطع غير مكتملة','راجع وزن وعيار وسعر كل قطعة قبل إضافتها إلى المحفظة.');return}if(addToWallet&&review.invoiceDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(review.invoiceDate)){Alert.alert('تحقق من التاريخ','أدخل التاريخ بصيغة YYYY-MM-DD أو اتركه فارغاً ليبقى غير معروف.');return}
   const id=String(Date.now());let savedUri='';
   try{
@@ -67,7 +69,7 @@ export default function Invoices(){
 
  const itemTotals=(review?.items??[]).reduce((sum,item)=>sum+number(item.total),0);
  const roundingHalala=review&&review.items?.length?Math.round((number(review.total)-itemTotals)*100):0;
- const fieldInput=(key:keyof InvoiceFields,label:string,keyboardType:'default'|'decimal-pad'|'numeric'='default',placeholder='')=><Field label={label} value={review?.[key]??''} onChange={value=>update(key,value)} keyboardType={keyboardType} placeholder={placeholder||'لم يتم التعرف تلقائياً؛ أدخل القيمة'} />;
+ const fieldInput=(key:Exclude<keyof InvoiceFields,'items'>,label:string,keyboardType:'default'|'decimal-pad'|'numeric'='default',placeholder='')=><Field label={label} value={review?.[key]??''} onChange={value=>update(key,value)} keyboardType={keyboardType} placeholder={placeholder||'لم يتم التعرف تلقائياً؛ أدخل القيمة'} />;
  return <View>
   <View style={s.header}><View style={{flex:1}}><Text style={s.eyebrow}>إدارة المشتريات</Text><Text style={s.title}>الفواتير والمشتريات</Text><Text style={s.subtitle}>اقرأ فواتير الذهب والفضة وراجع بياناتها قبل الحفظ.</Text></View><View style={s.headerIcon}><Ionicons name="receipt-outline" size={24} color={C.gold}/></View></View>
   <View style={s.card}><Text style={s.cardTitle}>إضافة فاتورة جديدة</Text><Text style={s.note}>اختر صورة من المعرض أو التقط صورة أو استورد ملف PDF. تتم قراءة المحتوى داخل الجهاز ولا تُرفع صور الفواتير إلى أي خادم.</Text>
@@ -88,13 +90,13 @@ export default function Invoices(){
    {(review.items??[]).map((item,index)=><View key={index} style={s.itemCard}>
     <Text style={s.cardTitle}>القطعة {index+1}</Text>
     <Field label="اسم القطعة" value={item.name} onChange={value=>updateItem(index,'name',value)}/>
-    <Choice label="المعدن" value={item.metal} options={[{id:'gold',label:'ذهب'},{id:'silver',label:'فضة'}]} onChange={value=>updateItem(index,'metal',value)}/>
+    <Choice label="المعدن" value={item.metal} options={[{id:'gold',label:'ذهب'},{id:'silver',label:'فضة'}]} onChange={value=>updateItem(index,'metal',value as 'gold'|'silver')}/>
     <Field label="العيار" value={item.grade} onChange={value=>updateItem(index,'grade',value)} keyboardType="numeric"/>
     <Field label="الوزن بالجرام" value={item.weight} onChange={value=>updateItem(index,'weight',value)} keyboardType="decimal-pad"/>
     <Field label="سعر القطعة بعد الخصم (ريال)" value={item.total} onChange={value=>updateItem(index,'total',value)} keyboardType="decimal-pad"/>
     <Field label="المصنعية (ريال)" value={item.makingCost} onChange={value=>updateItem(index,'makingCost',value)} keyboardType="decimal-pad"/>
     <Field label="الضريبة (ريال)" value={item.taxAmount} onChange={value=>updateItem(index,'taxAmount',value)} keyboardType="decimal-pad"/>
-    <Choice label="نوع المقتنى" value={item.kind} options={[{id:'jewelry',label:'مشغولات'},{id:'bar',label:'سبيكة'},{id:'lira',label:'ليرة'},{id:'scrap',label:'كسر'}]} onChange={value=>updateItem(index,'kind',value)}/>
+    <Choice label="نوع المقتنى" value={item.kind} options={[{id:'jewelry',label:'مشغولات'},{id:'bar',label:'سبيكة'},{id:'lira',label:'ليرة'},{id:'scrap',label:'كسر'}]} onChange={value=>updateItem(index,'kind',value as InvoiceItemFields['kind'])}/>
    </View>)}
    {fieldInput('total','إجمالي الفاتورة المدفوع شامل الضريبة (ريال)','decimal-pad')}
    {!!review.items?.length&&Math.abs(roundingHalala)===1&&<Text style={s.note}>فرق تقريب محاسبي: هللة واحدة بين مجموع أسعار القطع وإجمالي الفاتورة. سيُحفظ إجمالي الفاتورة كما ورد في المستند.</Text>}
