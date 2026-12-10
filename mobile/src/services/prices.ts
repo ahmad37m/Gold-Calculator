@@ -3,8 +3,8 @@ import {parseMetalPriceRow,type MetalPriceRow} from './priceValidation';
 
 // Public client configuration. EXPO_PUBLIC values override the legacy defaults;
 // these values are public in a mobile bundle and must never be service-role secrets.
-const SUPABASE_URL=(process.env.EXPO_PUBLIC_SUPABASE_URL??'https://uxirztyutpuqaprribwn.supabase.co').replace(/\/$/,'');
-const SUPABASE_PUBLISHABLE_KEY=process.env.EXPO_PUBLIC_SUPABASE_KEY??'sb_publishable_aQaijUyjeKq23sWrsyJruQ_DDp3RNbF';
+const SUPABASE_URL=(process.env.EXPO_PUBLIC_SUPABASE_URL||'https://uxirztyutpuqaprribwn.supabase.co').replace(/\/$/,'');
+const SUPABASE_PUBLISHABLE_KEY=process.env.EXPO_PUBLIC_SUPABASE_KEY||'sb_publishable_aQaijUyjeKq23sWrsyJruQ_DDp3RNbF';
 const REQUEST_TIMEOUT_MS=10_000;
 const MAX_ATTEMPTS=3;
 const CACHE_KEYS={gold:'gold-calculator.price-cache.gold.v1',silver:'gold-calculator.price-cache.silver.v1'} as const;
