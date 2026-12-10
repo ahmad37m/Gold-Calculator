@@ -3,7 +3,10 @@ on:
   push:
     branches: [redesign-ui, refactor/app-tsx-modularization]
     paths:
-      - '.github/workflows/test-live-prices.yml'\n      - 'mobile/src/services/prices.ts'\n      - 'mobile/src/services/prices.test.ts'
+      - '.github/workflows/test-live-prices.yml'
+      - 'mobile/src/services/prices.ts'
+      - 'mobile/src/services/priceValidation.ts'
+      - 'mobile/src/services/prices.test.ts'
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,8 +23,8 @@ jobs:
           node <<'NODE'
           const fs = require('fs');
           const src = fs.readFileSync('mobile/src/services/prices.ts', 'utf8');
-          const url = process.env.EXPO_PUBLIC_SUPABASE_URL || src.match(/https:\\/\\/[^']+supabase\\.co/)[0];
-          const key = process.env.EXPO_PUBLIC_SUPABASE_KEY || src.match(/sb_publishable_[A-Za-z0-9_-]+/)[0];
+          const url = process.env.EXPO_PUBLIC_SUPABASE_URL || src.match(/'https:\/\/[^']+supabase\.co'/)[0].slice(1, -1);
+          const key = process.env.EXPO_PUBLIC_SUPABASE_KEY || src.match(/'sb_publishable_[^']+'/)[0].slice(1, -1);
           async function latest(metal) {
             const endpoint = url + '/rest/v1/metal_hourly_prices?select=metal,ts,price_usd_oz,created_at&metal=eq.' + metal + '&order=ts.desc&limit=1';
             const response = await fetch(endpoint, {headers:{apikey:key,Accept:'application/json'}});
