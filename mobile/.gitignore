@@ -1,1 +1,8 @@
-node_modules/\n.expo/\nandroid/\nios/\n*.jks\n
+node_modules/
+.expo/
+android/
+ios/
+*.jks
+.env
+.env.*
+!.env.example
