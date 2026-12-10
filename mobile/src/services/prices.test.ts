@@ -1,4 +1,4 @@
-import {parseMetalPriceRow} from './prices';
+import {parseMetalPriceRow} from './priceValidation';
 function assert(condition:boolean,message:string){if(!condition)throw new Error(message)}
 const gold=parseMetalPriceRow({metal:'gold',ts:'2026-12-10T10:00:00Z',price_usd_oz:4200},'gold');
 assert(gold.price_usd_oz===4200,'valid gold row should be parsed');
