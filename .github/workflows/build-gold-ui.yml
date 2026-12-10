@@ -2,7 +2,7 @@
 name: Build Gold Calculator UI
 on:
   push:
-    branches: [redesign-ui]
+    branches: [redesign-ui, refactor/app-tsx-modularization]
     paths:
       - 'mobile/**'
       - '.github/workflows/build-gold-ui.yml'
