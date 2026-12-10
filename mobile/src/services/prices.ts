@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {parseMetalPriceRow,type MetalPriceRow} from './priceValidation';
 
 // Public client configuration. EXPO_PUBLIC values override the legacy defaults;
 // these values are public in a mobile bundle and must never be service-role secrets.
@@ -8,19 +9,12 @@ const REQUEST_TIMEOUT_MS=10_000;
 const MAX_ATTEMPTS=3;
 const CACHE_KEYS={gold:'gold-calculator.price-cache.gold.v1',silver:'gold-calculator.price-cache.silver.v1'} as const;
 type Metal='gold'|'silver';
-export type MetalPriceRow={metal:Metal;ts:string;price_usd_oz:number;created_at?:string};
 type CachedMetalPrice={metal:Metal;pricePerGram:number;updatedAt:string};
 export type LiveMetalPrices={
  gold24:number|null; silver999:number|null; gold:Record<number,number>; silver:Record<number,number>;
  goldUpdatedAt:string|null; silverUpdatedAt:string|null; updatedAt:string|null;
  goldStale:boolean; silverStale:boolean; loading:boolean; error:string|null;
 };
-export function parseMetalPriceRow(value:unknown,expectedMetal:Metal):MetalPriceRow{
- if(!value||typeof value!=='object')throw new Error('بيانات السعر غير صالحة');
- const row=value as Record<string,unknown>,price=Number(row.price_usd_oz),timestamp=typeof row.ts==='string'?row.ts:'';
- if(row.metal!==expectedMetal||!Number.isFinite(price)||price<=0||!timestamp||!Number.isFinite(Date.parse(timestamp)))throw new Error('بيانات سعر '+(expectedMetal==='gold'?'الذهب':'الفضة')+' غير مكتملة أو غير صالحة');
- return {metal:expectedMetal,ts:timestamp,price_usd_oz:price,created_at:typeof row.created_at==='string'?row.created_at:undefined};
-}
 const round=(v:number,digits:number)=>Number(v.toFixed(digits));
 const toPricePerGram=(usdPerOunce:number)=>usdPerOunce*3.75/31.1035;
 const isRetryable=(status:number)=>status===429||status>=500;
