@@ -1,6 +1,6 @@
 import {StyleSheet} from 'react-native';
 
-const C={bg:'#0B1210',panel:'#121D19',panel2:'#17251F',line:'#26372F',gold:'#D7B66A',text:'#F4F0E6',muted:'#9AA79E'};
+export const C={bg:'#0B1210',panel:'#121D19',panel2:'#17251F',line:'#26372F',gold:'#D7B66A',text:'#F4F0E6',muted:'#9AA79E'};
 
 export const money=(n:number)=>n.toLocaleString('en-US',{maximumFractionDigits:2});
 
