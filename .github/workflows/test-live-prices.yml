@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/test-live-prices.yml'
       - 'mobile/src/services/prices.ts'
+      - 'mobile/src/services/priceApi.ts'
+      - 'mobile/src/services/priceApi.test.ts'
       - 'mobile/src/services/priceValidation.ts'
       - 'mobile/src/services/prices.test.ts'
   workflow_dispatch:
