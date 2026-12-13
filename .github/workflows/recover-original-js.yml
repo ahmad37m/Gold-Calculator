@@ -1,0 +1,52 @@
+name: Recover Original Hermes App Logic
+on:
+  push:
+    branches: [redesign-ui]
+    paths:
+      - '.github/workflows/recover-original-js.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  decompile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download original app package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p input extracted output
+          gh release download 1.2.3 --repo "$GITHUB_REPOSITORY" --pattern '1.2.3.apk+' --dir input
+          archive="$(find input -maxdepth 1 -type f | head -n 1)"
+          test -n "$archive"
+          unzip -oq "$archive" -d extracted
+          test -s extracted/base.apk
+          unzip -p extracted/base.apk assets/index.android.bundle > input/index.android.bundle
+          test -s input/index.android.bundle
+          file input/index.android.bundle | tee output/bundle-file-type.txt
+      - name: Install Hermes decompiler
+        run: python -m pip install --upgrade hermes-dec==0.1.8
+      - name: Parse Hermes bytecode
+        run: hbc-file-parser input/index.android.bundle > output/hermes-header.txt
+      - name: Disassemble Hermes bytecode
+        run: hbc-disassembler input/index.android.bundle output/original-app.hasm
+      - name: Decompile Hermes bytecode to pseudo JavaScript
+        run: hbc-decompiler input/index.android.bundle output/original-app.pseudo.js
+      - name: Package recovery outputs
+        if: always()
+        run: |
+          cp output/hermes-header.txt output/ 2>/dev/null || true
+          cd output
+          zip -qr ../Gold-Calculator-original-logic-recovery.zip .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Gold-Calculator-original-logic-recovery
+          path: Gold-Calculator-original-logic-recovery.zip
+          if-no-files-found: warn
+          retention-days: 14
