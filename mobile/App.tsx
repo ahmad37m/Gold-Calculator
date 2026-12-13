@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -22,6 +22,7 @@ import Wallet from "./src/screens/Wallet";
 import RingSizes from "./src/screens/RingSizes";
 import { useLivePrices } from "./src/hooks/useLivePrices";
 import type { Tab } from "./src/navigation";
+import { runAutoBackup } from "./src/services/autoBackup";
 
 const tabs: {
   id: Tab;
@@ -37,6 +38,9 @@ const tabs: {
 export default function App() {
   const [tab, setTab] = useState<Tab>("home");
   const prices = useLivePrices();
+  useEffect(() => {
+    void runAutoBackup().catch(() => undefined);
+  }, []);
   return (
     <SafeAreaProvider>
       <SafeAreaView edges={["top", "bottom"]} style={s.safe}>

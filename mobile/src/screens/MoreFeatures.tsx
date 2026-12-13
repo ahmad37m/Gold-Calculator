@@ -19,6 +19,13 @@ import {
   type PriceHistoryPoint,
 } from "../services/prices";
 import {
+  autoBackupEnabled,
+  lastAutoBackup,
+  restoreLatestAutoBackup,
+  runAutoBackup,
+  setAutoBackupEnabled,
+} from "../services/autoBackup";
+import {
   alertTriggered,
   chartHeights,
   hawlDates,
@@ -118,6 +125,8 @@ export default function MoreFeatures({
   const [saveSaved, setSaveSaved] = useState("0");
   const [saveMonths, setSaveMonths] = useState("12");
   const [saveMonthly, setSaveMonthly] = useState("500");
+  const [autoBackup, setAutoBackup] = useState(true);
+  const [autoBackupLast, setAutoBackupLast] = useState("");
   const [reminderTitle, setReminderTitle] = useState(""),
     [reminderDate, setReminderDate] = useState(""),
     [reminderNote, setReminderNote] = useState("");
@@ -136,6 +145,8 @@ export default function MoreFeatures({
         setSettings(p);
         const savedAlerts = await readStoredJson("price-alerts");
         if (Array.isArray(savedAlerts)) setAlerts(savedAlerts as PriceAlert[]);
+        setAutoBackup(await autoBackupEnabled());
+        setAutoBackupLast(await lastAutoBackup());
         const savedHawl = await readStoredJson("zakat-hawl-start");
         if (typeof savedHawl === "string") setHawlStart(savedHawl);
       } catch {
@@ -1081,6 +1092,41 @@ export default function MoreFeatures({
       </Card>
       <Card>
         <Text style={s.cardTitle}>النسخ الاحتياطي</Text>
+        <View style={s.metric}>
+          <Text style={s.rowText}>نسخ محلي تلقائي يومي (آخر 7 نسخ)</Text>
+          <Switch
+            value={autoBackup}
+            onValueChange={(v) => {
+              setAutoBackup(v);
+              void setAutoBackupEnabled(v);
+              if (v)
+                void runAutoBackup(true).then((at) =>
+                  setAutoBackupLast(at ?? ""),
+                );
+            }}
+          />
+        </View>
+        <Text style={s.hint}>
+          آخر نسخ تلقائي:{" "}
+          {autoBackupLast
+            ? autoBackupLast.slice(0, 16).replace("T", " ")
+            : "لا يوجد بعد"}
+        </Text>
+        <Button
+          label="استعادة أحدث نسخة تلقائية"
+          onPress={() =>
+            void restoreLatestAutoBackup()
+              .then((ok) =>
+                Alert.alert(
+                  ok ? "تمت الاستعادة" : "لا توجد نسخة",
+                  ok
+                    ? "أعد فتح الشاشات لتظهر البيانات المستعادة."
+                    : "لم يُعثر على نسخة تلقائية بعد.",
+                ),
+              )
+              .catch(() => Alert.alert("تعذرت الاستعادة", "حاول مرة أخرى."))
+          }
+        />
         <Text style={s.hint}>
           انسخ نسخة JSON من المحفظة والفواتير والتذكيرات والإعدادات واحفظها في
           مكان آمن، أو الصق نسخة سابقة لاستعادتها. ملفات صور الفواتير نفسها لا
