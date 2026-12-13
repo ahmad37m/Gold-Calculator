@@ -126,7 +126,7 @@ export function Prices({ prices }: { prices: LiveMetalPrices }) {
       </Card>
       <Card>
         <Text style={s.gold}>الفضة · ريال / جرام</Text>
-        {[999, 925, 900, 800].map((k, i) => (
+        {[999, 925].map((k, i) => (
           <React.Fragment key={k}>
             <Price
               label={String(k)}
