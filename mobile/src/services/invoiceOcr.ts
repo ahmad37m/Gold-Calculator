@@ -34,7 +34,7 @@ const MODEL_FILES = {
 type ModelFile = (typeof MODEL_FILES)[keyof typeof MODEL_FILES];
 const isVerified = (bytes: ArrayBuffer, file: ModelFile) =>
   bytes.byteLength === file.size && sha256Hex(bytes) === file.sha256;
-const MAX_OCR_IMAGE_DIMENSION = 1400;
+const MAX_OCR_IMAGE_DIMENSION = 1024;
 
 async function loadCachedModel(
   file: ModelFile,
@@ -45,12 +45,8 @@ async function loadCachedModel(
   modelCache.create({ idempotent: true, intermediates: true });
   const destination = new File(modelCache, file.name);
   if (destination.exists && destination.size === file.size) {
-    const cached = await destination.arrayBuffer();
-    if (isVerified(cached, file)) {
-      onProgress?.(stage + " (من النسخة المحفوظة)");
-      return cached;
-    }
-    destination.delete(); // corrupt or outdated cache: re-download below
+    onProgress?.(stage + " (من النسخة المحفوظة)");
+    return destination.arrayBuffer();
   }
   if (destination.exists) destination.delete();
 
@@ -116,7 +112,7 @@ async function getOcrService(
         session: {
           executionProviders: ["cpu"],
           executionMode: "sequential",
-          intraOpNumThreads: 2,
+          intraOpNumThreads: 1,
           interOpNumThreads: 1,
         },
       });

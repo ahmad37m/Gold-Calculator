@@ -3,6 +3,7 @@ import { C } from "../theme";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -28,6 +29,8 @@ import {
 import {
   loadInvoices,
   loadWallet,
+  readStoredJson,
+  writeStoredJson,
   saveInvoices,
   saveInvoicesAndWallet,
   type InvoiceRecord,
@@ -67,6 +70,15 @@ export default function Invoices() {
 
   useEffect(() => {
     let active = true;
+    readStoredJson("ocr-last-stage").then((stage) => {
+      if (typeof stage === "string" && stage) {
+        void writeStoredJson("ocr-last-stage", "");
+        Alert.alert(
+          "توقفت القراءة السابقة",
+          "أُغلق التطبيق أثناء: " + stage + "\nجرّب مرة أخرى بعد التحديث.",
+        );
+      }
+    });
     loadInvoices()
       .then((records) => {
         if (active) setInvoices(records);
@@ -165,6 +177,7 @@ export default function Invoices() {
     const reportStage = (stage: string) => {
       lastStage = stage;
       setProgress(stage);
+      void writeStoredJson("ocr-last-stage", stage);
     };
     setProcessing(true);
     reportStage(
@@ -208,6 +221,7 @@ export default function Invoices() {
           "\n\nأعد المحاولة. إذا تكرر الخطأ، أرسل لنا نص هذه الرسالة لتحديد موضع التعطل.",
       );
     } finally {
+      void writeStoredJson("ocr-last-stage", "");
       setProcessing(false);
     }
   };
@@ -711,6 +725,26 @@ export default function Invoices() {
               </View>
             </View>
             <ScrollView>
+              {viewing?.fileType === "image" && viewing.fileUri ? (
+                <Image
+                  source={{ uri: viewing.fileUri }}
+                  style={s.invoiceImage}
+                  resizeMode="contain"
+                />
+              ) : null}
+              {(viewing?.items ?? []).map((item, index) => (
+                <Text key={index} style={s.extracted}>
+                  {index + 1}. {item.name} —{" "}
+                  {item.metal === "gold" ? "ذهب" : "فضة"}
+                  {item.grade ? " عيار " + item.grade : ""}
+                  {item.weight ? " · " + item.weight + " جم" : ""}
+                  {item.total ? " · " + item.total + " ر.س" : ""}
+                  {item.makingCost
+                    ? " · مصنعية " + item.makingCost + " ر.س"
+                    : ""}
+                  {item.taxAmount ? " · ضريبة " + item.taxAmount + " ر.س" : ""}
+                </Text>
+              ))}
               <Text selectable style={s.extracted}>
                 {viewing?.rawText}
               </Text>
@@ -794,6 +828,13 @@ const s = StyleSheet.create({
     lineHeight: 18,
   },
   divider: { height: 1, backgroundColor: C.line, marginVertical: 12 },
+  invoiceImage: {
+    width: "100%",
+    height: 320,
+    borderRadius: 12,
+    marginVertical: 8,
+    backgroundColor: C.bg,
+  },
   extracted: {
     color: C.text,
     fontSize: 11,
