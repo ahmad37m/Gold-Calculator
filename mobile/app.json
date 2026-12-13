@@ -15,7 +15,8 @@
       "package": "com.ahmad.goldcalculator.preview",
       "versionCode": 7,
       "adaptiveIcon": {
-        "backgroundColor": "#0B1210"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0A3527"
       }
     },
     "newArchEnabled": true,
@@ -46,9 +47,24 @@
         "expo-notifications",
         {
           "color": "#D7B66A",
-          "defaultChannel": "reminders"
+          "defaultChannel": "reminders",
+          "icon": "./assets/notification-icon.png"
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0A3527",
+          "image": "./assets/splash.png",
+          "imageWidth": 220
         }
       ]
-    ]
+    ],
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0A3527"
+    }
   }
 }

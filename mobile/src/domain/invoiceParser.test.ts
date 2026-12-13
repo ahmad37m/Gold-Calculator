@@ -1,7 +1,7 @@
-import assert from 'node:assert/strict';
-import {parseInvoiceText,repairArabicOcrText} from './invoiceParser';
+import assert from "node:assert/strict";
+import { parseInvoiceText, repairArabicOcrText } from "./invoiceParser";
 
-const parsed=parseInvoiceText(`
+const parsed = parseInvoiceText(`
 مؤسسة الذهب اللامع
 فاتورة ضريبية
 رقم الفاتورة: A-1029
@@ -12,23 +12,25 @@ const parsed=parseInvoiceText(`
 ضريبة القيمة المضافة: 27.00
 الإجمالي النهائي: 2,450.00 ريال
 `);
-assert.equal(parsed.merchant,'مؤسسة الذهب اللامع');
-assert.equal(parsed.invoiceNumber,'A-1029');
-assert.equal(parsed.invoiceDate,'2025-08-17');
-assert.equal(parsed.metal,'gold');
-assert.equal(parsed.grade,'21');
-assert.equal(parsed.weight,'12.50');
-assert.equal(parsed.makingCost,'180.00');
-assert.equal(parsed.taxAmount,'27.00');
-assert.equal(parsed.total,'2450.00');
+assert.equal(parsed.merchant, "مؤسسة الذهب اللامع");
+assert.equal(parsed.invoiceNumber, "A-1029");
+assert.equal(parsed.invoiceDate, "2025-08-17");
+assert.equal(parsed.metal, "gold");
+assert.equal(parsed.grade, "21");
+assert.equal(parsed.weight, "12.50");
+assert.equal(parsed.makingCost, "180.00");
+assert.equal(parsed.taxAmount, "27.00");
+assert.equal(parsed.total, "2450.00");
 
-const arabicDigits=parseInvoiceText('فاتورة فضة عيار 925\nالوزن: ٣٫٥٠ جم\nالإجمالي: ١٬٢٥٠٫٧٥');
-assert.equal(arabicDigits.metal,'silver');
-assert.equal(arabicDigits.grade,'925');
-assert.equal(arabicDigits.weight,'3.50');
-assert.equal(arabicDigits.total,'1250.75');
+const arabicDigits = parseInvoiceText(
+  "فاتورة فضة عيار 925\nالوزن: ٣٫٥٠ جم\nالإجمالي: ١٬٢٥٠٫٧٥",
+);
+assert.equal(arabicDigits.metal, "silver");
+assert.equal(arabicDigits.grade, "925");
+assert.equal(arabicDigits.weight, "3.50");
+assert.equal(arabicDigits.total, "1250.75");
 
-const splitLabels=parseInvoiceText(`
+const splitLabels = parseInvoiceText(`
 مؤسسة المجوهرات
 رقم الفاتورة
 INV-7781
@@ -44,15 +46,15 @@ INV-7781
 الإجمالي شامل الضريبة
 1,643.75 ريال
 `);
-assert.equal(splitLabels.invoiceNumber,'INV-7781');
-assert.equal(splitLabels.invoiceDate,'2026-01-19');
-assert.equal(splitLabels.grade,'21');
-assert.equal(splitLabels.weight,'8.75');
-assert.equal(splitLabels.makingCost,'125.00');
-assert.equal(splitLabels.taxAmount,'18.75');
-assert.equal(splitLabels.total,'1643.75');
+assert.equal(splitLabels.invoiceNumber, "INV-7781");
+assert.equal(splitLabels.invoiceDate, "2026-01-19");
+assert.equal(splitLabels.grade, "21");
+assert.equal(splitLabels.weight, "8.75");
+assert.equal(splitLabels.makingCost, "125.00");
+assert.equal(splitLabels.taxAmount, "18.75");
+assert.equal(splitLabels.total, "1643.75");
 
-const taxHeader=parseInvoiceText(`
+const taxHeader = parseInvoiceText(`
 فاتورة ضريبية 19855
 رقم الطلب 230756508
 الرقم الضريبي: 310241136600003
@@ -60,24 +62,28 @@ const taxHeader=parseInvoiceText(`
 مصدرة من:
 ديوان الذهب للذهب والمجوهرات ديوان الذهب
 `);
-assert.equal(taxHeader.invoiceNumber,'19855');
-assert.equal(taxHeader.invoiceDate,'2026-01-19');
-assert.equal(taxHeader.taxAmount,'');
-assert.equal(taxHeader.total,'');
-assert.equal(taxHeader.weight,'');
-assert.equal(taxHeader.grade,'');
-assert.match(repairArabicOcrText('فاتورة ةيبيضر 19855'),/فاتورة ضريبية 19855/);
-assert.equal(repairArabicOcrText('ليصافت عفدلا :غلبملا'), 'تفاصيل الدفع :المبلغ');
-assert.equal(repairArabicOcrText(' 11,654.73'), 'ر.س 11,654.73');
+assert.equal(taxHeader.invoiceNumber, "19855");
+assert.equal(taxHeader.invoiceDate, "2026-01-19");
+assert.equal(taxHeader.taxAmount, "");
+assert.equal(taxHeader.total, "");
+assert.equal(taxHeader.weight, "");
+assert.equal(taxHeader.grade, "");
+assert.match(repairArabicOcrText("فاتورة ةيبيضر 19855"), /فاتورة ضريبية 19855/);
+assert.equal(
+  repairArabicOcrText("ليصافت عفدلا :غلبملا"),
+  "تفاصيل الدفع :المبلغ",
+);
+assert.equal(repairArabicOcrText(" 11,654.73"), "ر.س 11,654.73");
 
-const productWithHallmark=parseInvoiceText('فضة\nخاتم فضة 925\nالوزن: 4.20 جم\nالإجمالي: 320 ريال');
-assert.equal(productWithHallmark.metal,'silver');
-assert.equal(productWithHallmark.grade,'925');
-assert.equal(productWithHallmark.weight,'4.20');
-assert.equal(productWithHallmark.total,'320');
+const productWithHallmark = parseInvoiceText(
+  "فضة\nخاتم فضة 925\nالوزن: 4.20 جم\nالإجمالي: 320 ريال",
+);
+assert.equal(productWithHallmark.metal, "silver");
+assert.equal(productWithHallmark.grade, "925");
+assert.equal(productWithHallmark.weight, "4.20");
+assert.equal(productWithHallmark.total, "320");
 
-
-const multiItem=parseInvoiceText(`
+const multiItem = parseInvoiceText(`
 ديوان الذهب للذهب والمجوهرات
 فاتورة ضريبية #19855
 2026 Monday 19 January
@@ -91,22 +97,21 @@ const multiItem=parseInvoiceText(`
 الخصم 542.77 ر.س
 إجمالي الطلب 24,128.54 ر.س
 `);
-assert.equal(multiItem.invoiceNumber,'19855');
-assert.equal(multiItem.invoiceDate,'2026-01-19');
-assert.equal(multiItem.total,'24128.54');
-assert.equal(multiItem.items.length,2);
-assert.equal(multiItem.items[0].metal,'gold');
-assert.equal(multiItem.items[0].grade,'24');
-assert.equal(multiItem.items[0].weight,'20');
-assert.equal(multiItem.items[0].total,'11398.33');
-assert.equal(multiItem.items[0].kind,'jewelry');
-assert.equal(multiItem.items[1].metal,'silver');
-assert.equal(multiItem.items[1].weight,'1000');
-assert.equal(multiItem.items[1].total,'12730.22');
-assert.equal(multiItem.items[1].kind,'bar');
+assert.equal(multiItem.invoiceNumber, "19855");
+assert.equal(multiItem.invoiceDate, "2026-01-19");
+assert.equal(multiItem.total, "24128.54");
+assert.equal(multiItem.items.length, 2);
+assert.equal(multiItem.items[0].metal, "gold");
+assert.equal(multiItem.items[0].grade, "24");
+assert.equal(multiItem.items[0].weight, "20");
+assert.equal(multiItem.items[0].total, "11398.33");
+assert.equal(multiItem.items[0].kind, "jewelry");
+assert.equal(multiItem.items[1].metal, "silver");
+assert.equal(multiItem.items[1].weight, "1000");
+assert.equal(multiItem.items[1].total, "12730.22");
+assert.equal(multiItem.items[1].kind, "bar");
 
-
-const merchantDateOrder=parseInvoiceText(`
+const merchantDateOrder = parseInvoiceText(`
 ديوان الذهب للذهب والمجوهرات ديوان الذهب
 فاتورة ضريبية #19855
 Monday 19 January 2026
@@ -121,19 +126,18 @@ Monday 19 January 2026
 السعر بعد الخصم 12,730.22 ر.س
 إجمالي الطلب 24,128.54 ر.س
 `);
-assert.equal(merchantDateOrder.invoiceDate,'2026-01-19');
-assert.equal(merchantDateOrder.items.length,2);
-assert.equal(merchantDateOrder.items[0].metal,'gold');
-assert.equal(merchantDateOrder.items[0].grade,'24');
-assert.equal(merchantDateOrder.items[0].weight,'20');
-assert.equal(merchantDateOrder.items[0].total,'11398.33');
-assert.equal(merchantDateOrder.items[1].metal,'silver');
-assert.equal(merchantDateOrder.items[1].weight,'1000');
-assert.equal(merchantDateOrder.items[1].kind,'bar');
-assert.equal(merchantDateOrder.total,'24128.54');
+assert.equal(merchantDateOrder.invoiceDate, "2026-01-19");
+assert.equal(merchantDateOrder.items.length, 2);
+assert.equal(merchantDateOrder.items[0].metal, "gold");
+assert.equal(merchantDateOrder.items[0].grade, "24");
+assert.equal(merchantDateOrder.items[0].weight, "20");
+assert.equal(merchantDateOrder.items[0].total, "11398.33");
+assert.equal(merchantDateOrder.items[1].metal, "silver");
+assert.equal(merchantDateOrder.items[1].weight, "1000");
+assert.equal(merchantDateOrder.items[1].kind, "bar");
+assert.equal(merchantDateOrder.total, "24128.54");
 
-
-const dewanOcr=parseInvoiceText(`
+const dewanOcr = parseInvoiceText(`
 فاتورة
 المنتج الكمية السعر المجموع
 ر.س 11,654.73 1
@@ -165,22 +169,22 @@ SKU stk_00163
 الوزن : ١٠٠٠ جم
 إجمايل الطلب 24,128.54 ر.س
 `);
-assert.equal(dewanOcr.invoiceNumber,'19855');
-assert.equal(dewanOcr.invoiceDate,'2026-01-19');
-assert.equal(dewanOcr.total,'24128.54');
-assert.equal(dewanOcr.items.length,2);
-assert.equal(dewanOcr.items[0].metal,'gold');
-assert.equal(dewanOcr.items[0].grade,'24');
-assert.equal(dewanOcr.items[0].weight,'20');
-assert.equal(dewanOcr.items[0].total,'11398.33');
-assert.equal(dewanOcr.items[1].metal,'silver');
-assert.equal(dewanOcr.items[1].weight,'1000');
-assert.equal(dewanOcr.items[1].grade,'999');
-assert.equal(dewanOcr.items[1].total,'12730.22');
-assert.equal(dewanOcr.items[1].kind,'bar');
+assert.equal(dewanOcr.invoiceNumber, "19855");
+assert.equal(dewanOcr.invoiceDate, "2026-01-19");
+assert.equal(dewanOcr.total, "24128.54");
+assert.equal(dewanOcr.items.length, 2);
+assert.equal(dewanOcr.items[0].metal, "gold");
+assert.equal(dewanOcr.items[0].grade, "24");
+assert.equal(dewanOcr.items[0].weight, "20");
+assert.equal(dewanOcr.items[0].total, "11398.33");
+assert.equal(dewanOcr.items[1].metal, "silver");
+assert.equal(dewanOcr.items[1].weight, "1000");
+assert.equal(dewanOcr.items[1].grade, "999");
+assert.equal(dewanOcr.items[1].total, "12730.22");
+assert.equal(dewanOcr.items[1].kind, "bar");
 
-const noData=parseInvoiceText('فاتورة مشتريات');
-assert.equal(noData.total,'');
-assert.equal(noData.weight,'');
-assert.equal(noData.grade,'');
-console.log('Invoice parser regression checks passed.');
+const noData = parseInvoiceText("فاتورة مشتريات");
+assert.equal(noData.total, "");
+assert.equal(noData.weight, "");
+assert.equal(noData.grade, "");
+console.log("Invoice parser regression checks passed.");

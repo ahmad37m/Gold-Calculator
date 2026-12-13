@@ -20,11 +20,15 @@ export async function downloadArrayBuffer(
     } catch (error) {
       lastError = error;
       if (attempt < retries) {
-        await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
+        await new Promise((resolve) =>
+          setTimeout(resolve, 500 * (attempt + 1)),
+        );
       }
     } finally {
       clearTimeout(timeout);
     }
   }
-  throw new Error(`تعذر تنزيل نموذج القراءة بعد ${retries + 1} محاولات: ${String(lastError)}`);
+  throw new Error(
+    `تعذر تنزيل نموذج القراءة بعد ${retries + 1} محاولات: ${String(lastError)}`,
+  );
 }
