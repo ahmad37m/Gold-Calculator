@@ -5,9 +5,23 @@ import type { Metal } from "../domain/gold";
 import { C, s, money } from "../theme";
 
 export function Header({ title, sub }: { title: string; sub: string }) {
+  const now = new Date();
+  const hijri = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-nu-latn", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(now);
+  const gregorian = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(now);
   return (
     <View style={s.header}>
       <View>
+        <Text style={s.eyebrow}>
+          {hijri} الموافق {gregorian}
+        </Text>
         <Text style={s.eyebrow}>حَاسِبَةُ الذَّهَب</Text>
         <Text style={s.h1}>{title}</Text>
         <Text style={s.muted}>{sub}</Text>
