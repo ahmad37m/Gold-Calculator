@@ -1,10 +1,6 @@
 name: Decode original app package
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/inspect-apk.yml"
   workflow_dispatch:
 
 permissions:
@@ -75,7 +71,7 @@ jobs:
 
       - name: Upload decoded project
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Gold-Calculator-decoded-project
           path: Gold-Calculator-decoded-source.zip
