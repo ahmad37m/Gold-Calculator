@@ -1,7 +1,10 @@
 import { Directory, File, Paths } from "expo-file-system";
 import * as ImageManipulator from "expo-image-manipulator";
 import { Image } from "react-native";
-import { PaddleOcrService, V6_SMALL_MODEL } from "ppu-paddle-ocr/mobile";
+import {
+  PaddleOcrService,
+  V5_ARABIC_MOBILE_MODEL,
+} from "ppu-paddle-ocr/mobile";
 import { withPdfDocument } from "react-native-pdf-jsi";
 import { downloadArrayBuffer } from "./invoiceOcrDownload";
 import { sha256Hex } from "./sha256";
@@ -13,28 +16,30 @@ let service: PaddleOcrService | null = null;
 let servicePromise: Promise<PaddleOcrService> | null = null;
 
 // v2 cache: files are verified against pinned size + SHA-256 before use.
-const modelCache = new Directory(Paths.document, "ocr-models-v2");
+const modelCache = new Directory(Paths.document, "ocr-models-v3-arabic");
 const MODEL_FILES = {
+  // Arabic mobile model: ~12.7MB total vs ~31MB for v6-small, which crashed
+  // low-memory devices during recognition.
   detection: {
-    name: "pp-ocrv6-small-detection.ort",
-    size: 9982352,
-    sha256: "c21be8d8268f0f45e2693b1d52432a290a56d008f6c1ff28b4baa7c35bab250e",
+    name: "pp-ocrv5-mobile-detection.onnx",
+    size: 4748769,
+    sha256: "d7fe3ea74652890722c0f4d02458b7261d9f5ae6c92904d05707c9eb155c7924",
   },
   recognition: {
-    name: "pp-ocrv6-small-recognition.ort",
-    size: 21290816,
-    sha256: "40bccd9fa3ae2d14d724bf9d020c8f0edfc801489477b92f7449162a538366df",
+    name: "pp-ocrv5-arabic-recognition.onnx",
+    size: 8023442,
+    sha256: "b58f7d1cc7200566aae1d56ac26c17942881958ed100ac5a07d9a6e67150cbef",
   },
   dictionary: {
-    name: "pp-ocrv6-dictionary.txt",
-    size: 74948,
-    sha256: "41557512862dfe31970cf22407742b629725461dd84c0d8771bde9c87c2202c8",
+    name: "pp-ocrv5-arabic-dictionary.txt",
+    size: 2370,
+    sha256: "f6b5baf1335408e6e1fb5cc6e8268a26769f549c2bb37268e72a6804fe269b4c",
   },
 } as const;
 type ModelFile = (typeof MODEL_FILES)[keyof typeof MODEL_FILES];
 const isVerified = (bytes: ArrayBuffer, file: ModelFile) =>
   bytes.byteLength === file.size && sha256Hex(bytes) === file.sha256;
-const MAX_OCR_IMAGE_DIMENSION = 1024;
+const MAX_OCR_IMAGE_DIMENSION = 896;
 
 async function loadCachedModel(
   file: ModelFile,
@@ -79,19 +84,19 @@ async function loadModelBuffers(onProgress?: OcrProgress) {
   // Load one file at a time to avoid simultaneous downloads and duplicate buffers.
   const detection = await loadCachedModel(
     MODEL_FILES.detection,
-    V6_SMALL_MODEL.detection,
+    V5_ARABIC_MOBILE_MODEL.detection,
     onProgress,
     "تجهيز نموذج اكتشاف النص",
   );
   const recognition = await loadCachedModel(
     MODEL_FILES.recognition,
-    V6_SMALL_MODEL.recognition,
+    V5_ARABIC_MOBILE_MODEL.recognition,
     onProgress,
     "تجهيز نموذج قراءة النص",
   );
   const charactersDictionary = await loadCachedModel(
     MODEL_FILES.dictionary,
-    V6_SMALL_MODEL.charactersDictionary,
+    V5_ARABIC_MOBILE_MODEL.charactersDictionary,
     onProgress,
     "تجهيز قاموس اللغة",
   );
