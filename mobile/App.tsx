@@ -12,7 +12,8 @@ import {
 I18nManager.allowRTL(true);
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { C, s } from "./src/theme";
+import { C, s, applyTheme, themeMode } from "./src/theme";
+import { readStoredJson } from "./src/services/storage";
 import WorkbookCalculators from "./src/screens/WorkbookCalculators";
 import Invoices from "./src/screens/Invoices";
 import MoreFeatures from "./src/screens/MoreFeatures";
@@ -37,6 +38,15 @@ const tabs: {
 ];
 export default function App() {
   const [tab, setTab] = useState<Tab>("home");
+  const [, setThemeTick] = useState(0);
+  useEffect(() => {
+    void readStoredJson("theme-mode").then((mode) => {
+      if (mode === "dark" || mode === "light") {
+        applyTheme(mode);
+        setThemeTick((v) => v + 1);
+      }
+    });
+  }, []);
   const prices = useLivePrices();
   useEffect(() => {
     void runAutoBackup().catch(() => undefined);
@@ -44,7 +54,10 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SafeAreaView edges={["top", "bottom"]} style={s.safe}>
-        <StatusBar barStyle="light-content" backgroundColor={C.bg} />
+        <StatusBar
+          barStyle={themeMode === "dark" ? "light-content" : "dark-content"}
+          backgroundColor={C.bg}
+        />
         <View style={{ flex: 1 }}>
           <ScrollView contentContainerStyle={s.content}>
             {tab === "home" ? (

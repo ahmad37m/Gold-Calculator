@@ -1,5 +1,5 @@
 import { Button, Card, Field } from "../components/ui";
-import { C } from "../theme";
+import { C, themedStyles, applyTheme, themeMode } from "../theme";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -126,6 +126,7 @@ export default function MoreFeatures({
   const [saveMonths, setSaveMonths] = useState("12");
   const [saveMonthly, setSaveMonthly] = useState("500");
   const [autoBackup, setAutoBackup] = useState(true);
+  const [, setThemeTick] = useState(0);
   const [autoBackupLast, setAutoBackupLast] = useState("");
   const [reminderTitle, setReminderTitle] = useState(""),
     [reminderDate, setReminderDate] = useState(""),
@@ -1019,6 +1020,17 @@ export default function MoreFeatures({
       {header("الإعدادات", "إدارة التفضيلات والبيانات المحلية")}
       <Card>
         <Text style={s.cardTitle}>التفضيلات</Text>
+        <View style={s.metric}>
+          <Text style={s.rowText}>الوضع الليلي (توفير البطارية)</Text>
+          <Switch
+            value={themeMode === "dark"}
+            onValueChange={(v) => {
+              applyTheme(v ? "dark" : "light");
+              void writeStoredJson("theme-mode", v ? "dark" : "light");
+              setThemeTick((x) => x + 1);
+            }}
+          />
+        </View>
         <View style={s.reminder}>
           <View style={{ flex: 1 }}>
             <Text style={s.menuTitle}>إشعارات التذكيرات المحلية</Text>
@@ -1185,120 +1197,127 @@ export default function MoreFeatures({
     </View>
   );
 }
-const s = StyleSheet.create({
-  wrap: { paddingBottom: 9 },
-  heading: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    gap: 6,
-    marginBottom: 9,
-  },
-  back: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: C.panel2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  title: { fontSize: 22, fontWeight: "800", color: C.text, textAlign: "right" },
-  sub: { fontSize: 11, color: C.muted, textAlign: "right", marginTop: 4 },
-  cardTitle: {
-    color: C.gold,
-    fontWeight: "800",
-    textAlign: "right",
-    fontSize: 14,
-    marginBottom: 6,
-  },
-  label: {
-    color: C.muted,
-    textAlign: "right",
-    fontSize: 11,
-    marginTop: 6,
-    marginBottom: 6,
-  },
-  menu: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    gap: 7,
-    backgroundColor: C.panel,
-    borderColor: C.line,
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 9,
-    marginTop: 6,
-  },
-  menuTitle: {
-    color: C.text,
-    fontWeight: "700",
-    textAlign: "right",
-    fontSize: 13,
-  },
-  hint: {
-    color: C.muted,
-    fontSize: 10,
-    textAlign: "right",
-    lineHeight: 17,
-    marginTop: 5,
-  },
-  choiceRow: {
-    flexDirection: "row-reverse",
-    flexWrap: "wrap",
-    gap: 4,
-    marginVertical: 5,
-  },
-  choice: {
-    padding: 6,
-    borderRadius: 10,
-    backgroundColor: C.panel2,
-    borderWidth: 1,
-    borderColor: C.line,
-  },
-  selected: { borderColor: C.gold, backgroundColor: "#302B20" },
-  choiceText: { color: C.text, fontSize: 11 },
-  metric: {
-    borderTopWidth: 1,
-    borderColor: C.line,
-    paddingTop: 6,
-    marginTop: 6,
-  },
-  big: {
-    color: C.text,
-    fontSize: 20,
-    fontWeight: "800",
-    textAlign: "right",
-    marginTop: 4,
-  },
-  value: {
-    color: C.gold,
-    fontSize: 13,
-    fontWeight: "700",
-    textAlign: "right",
-    marginTop: 4,
-  },
-  rowText: {
-    color: C.text,
-    fontSize: 12,
-    textAlign: "right",
-    paddingVertical: 4,
-    borderBottomWidth: 1,
-    borderColor: C.line,
-  },
-  haul: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 7,
-    marginTop: 6,
-    borderTopWidth: 1,
-    borderColor: C.line,
-  },
-  reminder: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    gap: 6,
-    paddingVertical: 6,
-    borderBottomWidth: 1,
-    borderColor: C.line,
-  },
-});
+const s = themedStyles(() =>
+  StyleSheet.create({
+    wrap: { paddingBottom: 9 },
+    heading: {
+      flexDirection: "row-reverse",
+      alignItems: "center",
+      gap: 6,
+      marginBottom: 9,
+    },
+    back: {
+      width: 38,
+      height: 38,
+      borderRadius: 12,
+      backgroundColor: C.panel2,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    title: {
+      fontSize: 22,
+      fontWeight: "800",
+      color: C.text,
+      textAlign: "right",
+    },
+    sub: { fontSize: 11, color: C.muted, textAlign: "right", marginTop: 4 },
+    cardTitle: {
+      color: C.gold,
+      fontWeight: "800",
+      textAlign: "right",
+      fontSize: 14,
+      marginBottom: 6,
+    },
+    label: {
+      color: C.muted,
+      textAlign: "right",
+      fontSize: 11,
+      marginTop: 6,
+      marginBottom: 6,
+    },
+    menu: {
+      flexDirection: "row-reverse",
+      alignItems: "center",
+      gap: 7,
+      backgroundColor: C.panel,
+      borderColor: C.line,
+      borderWidth: 1,
+      borderRadius: 14,
+      padding: 9,
+      marginTop: 6,
+    },
+    menuTitle: {
+      color: C.text,
+      fontWeight: "700",
+      textAlign: "right",
+      fontSize: 13,
+    },
+    hint: {
+      color: C.muted,
+      fontSize: 10,
+      textAlign: "right",
+      lineHeight: 17,
+      marginTop: 5,
+    },
+    choiceRow: {
+      flexDirection: "row-reverse",
+      flexWrap: "wrap",
+      gap: 4,
+      marginVertical: 5,
+    },
+    choice: {
+      padding: 6,
+      borderRadius: 10,
+      backgroundColor: C.panel2,
+      borderWidth: 1,
+      borderColor: C.line,
+    },
+    selected: { borderColor: C.gold, backgroundColor: "#302B20" },
+    choiceText: { color: C.text, fontSize: 11 },
+    metric: {
+      borderTopWidth: 1,
+      borderColor: C.line,
+      paddingTop: 6,
+      marginTop: 6,
+    },
+    big: {
+      color: C.text,
+      fontSize: 20,
+      fontWeight: "800",
+      textAlign: "right",
+      marginTop: 4,
+    },
+    value: {
+      color: C.gold,
+      fontSize: 13,
+      fontWeight: "700",
+      textAlign: "right",
+      marginTop: 4,
+    },
+    rowText: {
+      color: C.text,
+      fontSize: 12,
+      textAlign: "right",
+      paddingVertical: 4,
+      borderBottomWidth: 1,
+      borderColor: C.line,
+    },
+    haul: {
+      flexDirection: "row-reverse",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingVertical: 7,
+      marginTop: 6,
+      borderTopWidth: 1,
+      borderColor: C.line,
+    },
+    reminder: {
+      flexDirection: "row-reverse",
+      alignItems: "center",
+      gap: 6,
+      paddingVertical: 6,
+      borderBottomWidth: 1,
+      borderColor: C.line,
+    },
+  }),
+);

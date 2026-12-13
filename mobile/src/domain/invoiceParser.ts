@@ -384,9 +384,9 @@ function parseInvoiceItems(text: string): InvoiceItemFields[] {
     const lineMetal = window.match(/(ذهب|فضة|gold|silver)/i);
     const detectedGrade =
       window.match(
-        /(?:عيار|كارات?)\s*[:：-]?\s*(24|22|21|18|14|999|995|916|875|750|585|925|900|800)\b/i,
+        /(?:عيار|كارات?)\s*[:：-]?\s*(24|22|21|18|999|995|916|875|750|585|925|900|800)\b/i,
       )?.[1] ??
-      window.match(/\b(24|22|21|18|14)\s*k\b/i)?.[1] ??
+      window.match(/\b(24|22|21|18)\s*k\b/i)?.[1] ??
       window
         .match(/\b(999\.9|999|995|916|875|750|585|925|900|800)\b/)?.[1]
         ?.replace(".9", "") ??
@@ -594,8 +594,8 @@ export function parseInvoiceText(rawText: string): InvoiceFields {
 
   const gradeLabel =
     text.match(
-      /(?:عيار|كارات?)\s*[:：-]?\s*(24|22|21|18|14|999|995|916|875|750|585|925|900|800)\b/i,
-    ) ?? text.match(/\b(24|22|21|18|14)\s*k\b/i);
+      /(?:عيار|كارات?)\s*[:：-]?\s*(24|22|21|18|999|995|916|875|750|585|925|900|800)\b/i,
+    ) ?? text.match(/\b(24|22|21|18)\s*k\b/i);
   let grade = gradeLabel?.[1] ?? "";
   const isSilver = /(فضة|فضي|silver)/i.test(text);
   if (!grade && isSilver && /\b925\b/.test(text)) grade = "925";
