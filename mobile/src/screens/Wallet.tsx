@@ -1,5 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, Pressable, TextInput, Alert, Modal } from "react-native";
+import {
+  Share,
+  View,
+  Text,
+  Pressable,
+  TextInput,
+  Alert,
+  Modal,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { C, s, money } from "../theme";
 import { Header, Card } from "../components/ui";
@@ -483,6 +491,40 @@ export default function Wallet({ prices }: { prices: LiveMetalPrices }) {
           عدد القطع: {items.length} · النسبة محسوبة من تكلفة الشراء المسجلة.
           القيمة تقديرية ولا تشمل خصومات إعادة البيع.
         </Text>
+        <Pressable
+          style={[s.addButton, { marginTop: 8 }]}
+          onPress={() =>
+            void Share.share({
+              message:
+                "تقرير محفظة حاسبة الذهب\nالقيمة الحالية: " +
+                money(total) +
+                " ر.س\nتكلفة الشراء: " +
+                money(cost) +
+                " ر.س\nالربح/الخسارة: " +
+                (hasUnknownCost ? "—" : money(profit) + " ر.س") +
+                "\nعدد القطع: " +
+                items.length +
+                "\n" +
+                items
+                  .map(
+                    (x) =>
+                      "- " +
+                      x.name +
+                      " · " +
+                      (x.metal === "gold" ? "ذهب" : "فضة") +
+                      " عيار " +
+                      x.grade +
+                      " · " +
+                      x.weight +
+                      " جم",
+                  )
+                  .join("\n"),
+            })
+          }
+        >
+          <Ionicons name="share-outline" size={18} color={C.bg} />
+          <Text style={s.addButtonText}>مشاركة تقرير المحفظة</Text>
+        </Pressable>
       </Card>
       <Pressable
         onPress={() => {

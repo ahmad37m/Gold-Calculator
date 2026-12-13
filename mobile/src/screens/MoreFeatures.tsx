@@ -13,7 +13,19 @@ import {
 } from "react-native";
 import * as Notifications from "expo-notifications";
 import { Ionicons } from "@expo/vector-icons";
-import type { LiveMetalPrices } from "../services/prices";
+import {
+  fetchPriceHistory,
+  type LiveMetalPrices,
+  type PriceHistoryPoint,
+} from "../services/prices";
+import {
+  alertTriggered,
+  chartHeights,
+  hawlDates,
+  hijriDate,
+  savingsPlan,
+  type PriceAlert,
+} from "../domain/features";
 import * as Clipboard from "expo-clipboard";
 import {
   createBackup,
@@ -21,14 +33,24 @@ import {
   loadSettings,
   loadWallet,
   restoreBackup,
+  readStoredJson,
   saveReminders,
   saveSettings,
+  writeStoredJson,
   type Reminder,
   type WalletItem,
 } from "../services/storage";
 
 type Section =
-  "menu" | "zakat" | "wedding" | "markets" | "reminders" | "settings";
+  | "menu"
+  | "zakat"
+  | "wedding"
+  | "markets"
+  | "reminders"
+  | "settings"
+  | "alerts"
+  | "chart"
+  | "savings";
 const money = (n: number) =>
   n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 const today = () => new Date().toISOString().slice(0, 10);
@@ -82,6 +104,20 @@ export default function MoreFeatures({
     [city, setCity] = useState(""),
     [marketQuery, setMarketQuery] = useState("سوق ذهب");
   const [backupText, setBackupText] = useState("");
+  const [alerts, setAlerts] = useState<PriceAlert[]>([]);
+  const [alertMetal, setAlertMetal] = useState<"gold" | "silver">("gold");
+  const [alertDir, setAlertDir] = useState<"above" | "below">("above");
+  const [alertTarget, setAlertTarget] = useState("");
+  const [chartMetal, setChartMetal] = useState<"gold" | "silver">("gold");
+  const [chartDays, setChartDays] = useState(30);
+  const [history, setHistory] = useState<PriceHistoryPoint[]>([]);
+  const [historyError, setHistoryError] = useState("");
+  const [hawlStart, setHawlStart] = useState("");
+  const [saveWeight, setSaveWeight] = useState("10");
+  const [saveMaking, setSaveMaking] = useState("20");
+  const [saveSaved, setSaveSaved] = useState("0");
+  const [saveMonths, setSaveMonths] = useState("12");
+  const [saveMonthly, setSaveMonthly] = useState("500");
   const [reminderTitle, setReminderTitle] = useState(""),
     [reminderDate, setReminderDate] = useState(""),
     [reminderNote, setReminderNote] = useState("");
@@ -98,6 +134,10 @@ export default function MoreFeatures({
         setWallet(w);
         setReminders(r);
         setSettings(p);
+        const savedAlerts = await readStoredJson("price-alerts");
+        if (Array.isArray(savedAlerts)) setAlerts(savedAlerts as PriceAlert[]);
+        const savedHawl = await readStoredJson("zakat-hawl-start");
+        if (typeof savedHawl === "string") setHawlStart(savedHawl);
       } catch {
         Alert.alert("تنبيه", "تعذر تحميل بعض البيانات المحلية.");
       } finally {
@@ -108,6 +148,49 @@ export default function MoreFeatures({
       active = false;
     };
   }, []);
+  useEffect(() => {
+    const hit = alerts.filter((a) =>
+      alertTriggered(a, prices.gold24, prices.silver999),
+    );
+    if (!hit.length) return;
+    const next = alerts.map((a) =>
+      hit.some((h) => h.id === a.id)
+        ? { ...a, triggeredAt: new Date().toISOString() }
+        : a,
+    );
+    setAlerts(next);
+    void writeStoredJson("price-alerts", next);
+    hit.forEach((a) => {
+      void Notifications.scheduleNotificationAsync({
+        content: {
+          title: "تنبيه سعر " + (a.metal === "gold" ? "الذهب" : "الفضة"),
+          body:
+            "بلغ السعر " +
+            money(
+              a.metal === "gold"
+                ? (prices.gold24 ?? 0)
+                : (prices.silver999 ?? 0),
+            ) +
+            " ر.س/جم (هدفك " +
+            money(a.target) +
+            ")",
+          sound: true,
+        },
+        trigger: null,
+      }).catch(() => undefined);
+    });
+  }, [alerts, prices.gold24, prices.silver999]);
+  useEffect(() => {
+    if (section !== "chart") return;
+    let active = true;
+    setHistoryError("");
+    fetchPriceHistory(chartMetal, chartDays)
+      .then((points) => active && setHistory(points))
+      .catch(() => active && setHistoryError("تعذر جلب تاريخ الأسعار."));
+    return () => {
+      active = false;
+    };
+  }, [section, chartMetal, chartDays]);
   const persistSettings = async (next: typeof settings) => {
     setSettings(next);
     await saveSettings(next);
@@ -281,6 +364,24 @@ export default function MoreFeatures({
             icon: "notifications-outline",
           },
           {
+            id: "alerts",
+            name: "تنبيهات الأسعار",
+            desc: "إشعار عند بلوغ الذهب أو الفضة سعراً تحدده",
+            icon: "alarm-outline",
+          },
+          {
+            id: "chart",
+            name: "رسم الأسعار",
+            desc: "تاريخ سعر الجرام يومياً وشهرياً",
+            icon: "trending-up-outline",
+          },
+          {
+            id: "savings",
+            name: "حاسبة الادخار",
+            desc: "كم تدخر شهرياً لشراء قطعة أو سبيكة",
+            icon: "wallet-outline",
+          },
+          {
             id: "settings",
             name: "الإعدادات",
             desc: "الخصوصية وتفضيلات الحساب",
@@ -437,6 +538,44 @@ export default function MoreFeatures({
           </Text>
         </Card>
         <Card>
+          <Text style={s.cardTitle}>حول الزكاة الهجري</Text>
+          <Text style={s.hint}>اليوم: {hijriDate(new Date())}</Text>
+          <Field
+            label="تاريخ بلوغ النصاب (ميلادي YYYY-MM-DD)"
+            value={hawlStart}
+            onChange={(v) => {
+              setHawlStart(v);
+              void writeStoredJson("zakat-hawl-start", v);
+            }}
+          />
+          {(() => {
+            const dates = hawlDates(hawlStart);
+            return dates ? (
+              <Text style={s.hint}>
+                يكتمل الحول: {dates.due.toISOString().slice(0, 10)} (
+                {hijriDate(dates.due)}) · التذكير قبلها بشهر:{" "}
+                {dates.remind.toISOString().slice(0, 10)}
+              </Text>
+            ) : (
+              <Text style={s.hint}>أدخل التاريخ لحساب اكتمال الحول.</Text>
+            );
+          })()}
+          <Button
+            label="إنشاء تذكير قبل الاستحقاق بشهر"
+            onPress={() => {
+              const dates = hawlDates(hawlStart);
+              if (!dates) {
+                Alert.alert("تحقق", "أدخل تاريخ بلوغ النصاب أولاً.");
+                return;
+              }
+              setReminderTitle("زكاة الذهب والفضة");
+              setReminderDate(dates.remind.toISOString().slice(0, 10));
+              setReminderNote("يكتمل حول الزكاة بعد شهر تقريباً");
+              setSection("reminders");
+            }}
+          />
+        </Card>
+        <Card>
           <Text style={s.cardTitle}>المحفظة المحتسبة</Text>
           {included.length ? (
             included.map((x) => (
@@ -452,6 +591,229 @@ export default function MoreFeatures({
         </Card>
       </View>
     );
+  if (section === "alerts")
+    return (
+      <View style={s.wrap}>
+        {header("تنبيهات الأسعار", "يُفحص السعر عند فتح التطبيق وتحديث الأسعار")}
+        <Card>
+          <Text style={s.hint}>
+            السعر الحالي: ذهب عيار 24{" "}
+            {prices.gold24 ? money(prices.gold24) + " ر.س/جم" : "—"} · فضة 999{" "}
+            {prices.silver999 ? money(prices.silver999) + " ر.س/جم" : "—"}
+          </Text>
+          <View style={s.choiceRow}>
+            {[
+              { id: "gold", label: "ذهب 24" },
+              { id: "silver", label: "فضة 999" },
+            ].map((x) => (
+              <Pressable
+                key={x.id}
+                onPress={() => setAlertMetal(x.id as "gold" | "silver")}
+                style={[s.choice, alertMetal === x.id && s.selected]}
+              >
+                <Text style={s.choiceText}>{x.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <View style={s.choiceRow}>
+            {[
+              { id: "above", label: "عند الصعود إلى" },
+              { id: "below", label: "عند النزول إلى" },
+            ].map((x) => (
+              <Pressable
+                key={x.id}
+                onPress={() => setAlertDir(x.id as "above" | "below")}
+                style={[s.choice, alertDir === x.id && s.selected]}
+              >
+                <Text style={s.choiceText}>{x.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Field
+            keyboardType="decimal-pad"
+            label="السعر المستهدف (ريال/جرام)"
+            value={alertTarget}
+            onChange={setAlertTarget}
+          />
+          <Button
+            label="إضافة التنبيه"
+            onPress={() => {
+              const target = parse(alertTarget);
+              if (!(target > 0)) {
+                Alert.alert("تحقق", "أدخل سعراً مستهدفاً صحيحاً.");
+                return;
+              }
+              const next = [
+                {
+                  id: String(Date.now()),
+                  metal: alertMetal,
+                  direction: alertDir,
+                  target,
+                  enabled: true,
+                },
+                ...alerts,
+              ];
+              setAlerts(next);
+              void writeStoredJson("price-alerts", next);
+              setAlertTarget("");
+            }}
+          />
+          {alerts.map((a) => (
+            <View key={a.id} style={s.metric}>
+              <Text style={s.rowText}>
+                {a.metal === "gold" ? "ذهب 24" : "فضة 999"}{" "}
+                {a.direction === "above" ? "≥" : "≤"} {money(a.target)} ر.س/جم
+                {a.triggeredAt ? " · تحقق ✓" : ""}
+              </Text>
+              <Pressable
+                onPress={() => {
+                  const next = alerts.filter((x) => x.id !== a.id);
+                  setAlerts(next);
+                  void writeStoredJson("price-alerts", next);
+                }}
+              >
+                <Ionicons name="trash-outline" size={19} color={C.red} />
+              </Pressable>
+            </View>
+          ))}
+        </Card>
+      </View>
+    );
+  if (section === "chart") {
+    const values = history.map((h) => h.pricePerGram);
+    const heights = chartHeights(values);
+    const first = values[0] ?? 0;
+    const last = values[values.length - 1] ?? 0;
+    const change = first > 0 ? ((last - first) / first) * 100 : 0;
+    return (
+      <View style={s.wrap}>
+        {header("رسم الأسعار", "سعر الجرام بالريال من مصدر الأسعار المباشرة")}
+        <Card>
+          <View style={s.choiceRow}>
+            {[
+              { id: "gold", label: "ذهب 24" },
+              { id: "silver", label: "فضة 999" },
+            ].map((x) => (
+              <Pressable
+                key={x.id}
+                onPress={() => setChartMetal(x.id as "gold" | "silver")}
+                style={[s.choice, chartMetal === x.id && s.selected]}
+              >
+                <Text style={s.choiceText}>{x.label}</Text>
+              </Pressable>
+            ))}
+            {[7, 30, 90, 365].map((d) => (
+              <Pressable
+                key={d}
+                onPress={() => setChartDays(d)}
+                style={[s.choice, chartDays === d && s.selected]}
+              >
+                <Text style={s.choiceText}>
+                  {d === 365 ? "سنة" : d + " يوم"}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          {!!historyError && <Text style={s.hint}>{historyError}</Text>}
+          {!history.length && !historyError && (
+            <Text style={s.hint}>جارٍ جلب تاريخ الأسعار…</Text>
+          )}
+          {!!history.length && (
+            <>
+              <View
+                style={{
+                  flexDirection: "row-reverse",
+                  alignItems: "flex-end",
+                  height: 100,
+                  gap: 1,
+                  marginTop: 10,
+                }}
+              >
+                {heights.map((h, i) => (
+                  <View
+                    key={i}
+                    style={{
+                      flex: 1,
+                      height: h,
+                      backgroundColor:
+                        chartMetal === "gold" ? C.gold : "#C0C8C2",
+                      borderRadius: 2,
+                    }}
+                  />
+                ))}
+              </View>
+              <Text style={s.hint}>
+                من {money(first)} إلى {money(last)} ر.س/جم · التغير{" "}
+                {change >= 0 ? "+" : ""}
+                {change.toFixed(2)}%
+              </Text>
+            </>
+          )}
+        </Card>
+      </View>
+    );
+  }
+  if (section === "savings") {
+    const plan = savingsPlan({
+      weightGrams: parse(saveWeight),
+      pricePerGram: prices.gold24 ?? 0,
+      makingPerGram: parse(saveMaking),
+      vatPercent: 15,
+      saved: parse(saveSaved),
+      months: parse(saveMonths),
+      monthly: parse(saveMonthly),
+    });
+    return (
+      <View style={s.wrap}>
+        {header("حاسبة الادخار", "هدف شراء ذهب عيار 24 بسعر اليوم")}
+        <Card>
+          <Field
+            keyboardType="decimal-pad"
+            label="الوزن المستهدف (جرام)"
+            value={saveWeight}
+            onChange={setSaveWeight}
+          />
+          <Field
+            keyboardType="decimal-pad"
+            label="المصنعية للجرام (ريال)"
+            value={saveMaking}
+            onChange={setSaveMaking}
+          />
+          <Field
+            keyboardType="decimal-pad"
+            label="ما ادخرته حتى الآن (ريال)"
+            value={saveSaved}
+            onChange={setSaveSaved}
+          />
+          <Field
+            keyboardType="numeric"
+            label="عدد الأشهر المستهدفة"
+            value={saveMonths}
+            onChange={setSaveMonths}
+          />
+          <Field
+            keyboardType="decimal-pad"
+            label="ادخارك الشهري الحالي (ريال)"
+            value={saveMonthly}
+            onChange={setSaveMonthly}
+          />
+          <View style={s.metric}>
+            <Text style={s.hint}>تكلفة الهدف شاملة الضريبة</Text>
+            <Text style={s.big}>{money(plan.targetCost)} ر.س</Text>
+          </View>
+          <View style={s.metric}>
+            <Text style={s.hint}>المتبقي</Text>
+            <Text style={s.big}>{money(plan.remaining)} ر.س</Text>
+          </View>
+          <Text style={s.hint}>
+            تحتاج ادخار {money(plan.monthlyNeeded)} ر.س شهرياً لتحقيق الهدف في{" "}
+            {saveMonths || "—"} شهر، وبادخارك الحالي تصل خلال{" "}
+            {plan.monthsNeeded || "—"} شهر.
+          </Text>
+        </Card>
+      </View>
+    );
+  }
   if (section === "wedding")
     return (
       <View style={s.wrap}>

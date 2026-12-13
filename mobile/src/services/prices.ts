@@ -161,3 +161,36 @@ export async function fetchLiveMetalPrices(): Promise<LiveMetalPrices> {
     false,
   );
 }
+
+export type PriceHistoryPoint = { ts: string; pricePerGram: number };
+
+export async function fetchPriceHistory(
+  metal: Metal,
+  days: number,
+): Promise<PriceHistoryPoint[]> {
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  const url =
+    SUPABASE_URL +
+    "/rest/v1/metal_hourly_prices?select=ts,price_usd_oz&metal=eq." +
+    metal +
+    "&ts=gte." +
+    encodeURIComponent(since) +
+    "&order=ts.asc&limit=1000";
+  const response = await fetch(url, {
+    headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Accept: "application/json" },
+  });
+  if (!response.ok) throw new Error("تعذر جلب تاريخ الأسعار");
+  const rows: unknown = await response.json();
+  if (!Array.isArray(rows)) return [];
+  const points = rows.flatMap((row) => {
+    const r = row as { ts?: unknown; price_usd_oz?: unknown };
+    const price = Number(r.price_usd_oz);
+    return typeof r.ts === "string" && price > 0
+      ? [{ ts: r.ts, pricePerGram: toPricePerGram(price) }]
+      : [];
+  });
+  // Downsample to at most 60 points for a readable chart.
+  if (points.length <= 60) return points;
+  const step = points.length / 60;
+  return Array.from({ length: 60 }, (_, i) => points[Math.floor(i * step)]);
+}
