@@ -355,17 +355,23 @@ function parseInvoiceItems(text: string): InvoiceItemFields[] {
     )
       continue;
     const hasProductDescriptor =
-      /(?:تعليقة|سبيكة|خاتم|قلادة|سوار|حلق|سلسال|ليرة|قطعة|bar|pendant|bracelet|necklace|ring)/i.test(
+      /(?:تعليقة|سبيكة|خاتم|دبلة|قلادة|سوار|أسوارة|إسوارة|حلق|أقراط|سلسال|سلسلة|ليرة|جنيه|أونصة|اونصة|طقم|خلخال|مسبحة|بروش|ميدالية|عملة|قطعة|bar|ingot|coin|pendant|bracelet|bangle|necklace|chain|earrings?|ring|set)/i.test(
         line,
       ) ||
-      /(?:ذهب|فضة|gold|silver).*(?:عيار|كارات?|karat).*(?:جرام|غرام|جم|g)/i.test(
+      /(?:ذهب|فضة|gold|silver).*(?:عيار|كارات?|karat).*(?:جرام|غرام|جم|غم|g)/i.test(
+        line,
+      ) ||
+      /(?:ذهب|فضة|gold|silver)[^\n]*\d+(?:[.,]\d+)?\s*(?:جرام|غرام|جم|غم|g\b)/i.test(
+        line,
+      ) ||
+      /\d+(?:[.,]\d+)?\s*(?:جرام|غرام|جم|غم|g\b)[^\n]*(?:ذهب|فضة|gold|silver)/i.test(
         line,
       );
     if (!hasProductDescriptor) continue;
     const nextDescriptorIndex = lines.findIndex(
       (candidate, index) =>
         index > i &&
-        /(?:تعليقة|سبيكة|خاتم|قلادة|سوار|حلق|سلسال|ليرة|قطعة|bar|pendant|bracelet|necklace|ring)/i.test(
+        /(?:تعليقة|سبيكة|خاتم|دبلة|قلادة|سوار|أسوارة|إسوارة|حلق|أقراط|سلسال|سلسلة|ليرة|جنيه|أونصة|اونصة|طقم|خلخال|مسبحة|بروش|ميدالية|عملة|قطعة|bar|ingot|coin|pendant|bracelet|bangle|necklace|chain|earrings?|ring|set)/i.test(
           candidate,
         ),
     );
@@ -379,29 +385,43 @@ function parseInvoiceItems(text: string): InvoiceItemFields[] {
     const detectedGrade =
       window.match(
         /(?:عيار|كارات?)\s*[:：-]?\s*(24|22|21|18|14|999|995|916|875|750|585|925|900|800)\b/i,
-      )?.[1] ?? "";
+      )?.[1] ??
+      window.match(/\b(24|22|21|18|14)\s*k\b/i)?.[1] ??
+      window
+        .match(/\b(999\.9|999|995|916|875|750|585|925|900|800)\b/)?.[1]
+        ?.replace(".9", "") ??
+      "";
     // If a silver bar's invoice omits purity, use an editable provisional 999 and flag it in review.
     const grade =
       detectedGrade ||
       (/(?:سبيكة|bar)/i.test(window) && /(?:فضة|silver)/i.test(window)
         ? "999"
         : "");
-    const weight =
-      window
-        .match(/(?:\[|\(|وزن)?\s*(\d+(?:[.,]\d+)?)\s*(?:جرام|غرام|جم|g)/i)?.[1]
-        ?.replace(",", ".") ?? "";
+    const weight = (
+      window.match(
+        /(?:\[|\(|وزن)?\s*(\d+(?:[.,]\d+)?)\s*(?:جرام(?:اً)?|غرام(?:اً)?|جم|غم|grams?|g\b)/i,
+      )?.[1] ??
+      window.match(
+        /(?:الوزن(?:\s+الصافي)?|وزن|weight|wt)\s*[:：-]?\s*(\d+(?:[.,]\d+)?)/i,
+      )?.[1] ??
+      ""
+    ).replace(",", ".");
     if (!weight || (!lineMetal && !grade)) continue;
+    const weightIndex = window.search(
+      /\d+(?:[.,]\d+)?\s*(?:جرام|غرام|جم|غم|g\b)/i,
+    );
+    const metalMatches = [...window.matchAll(/(ذهب|فضة|gold|silver)/gi)];
+    const nearestMetal =
+      weightIndex >= 0 && metalMatches.length
+        ? metalMatches.reduce((best, m) =>
+            Math.abs((m.index ?? 0) - weightIndex) <
+            Math.abs((best.index ?? 0) - weightIndex)
+              ? m
+              : best,
+          )
+        : lineMetal;
     const metal: "gold" | "silver" =
-      lineMetal && /(فضة|silver)/i.test(lineMetal[1]) ? "silver" : "gold";
-    if (
-      found.some(
-        (item) =>
-          item.metal === metal &&
-          item.weight === weight &&
-          item.grade === grade,
-      )
-    )
-      continue;
+      nearestMetal && /(فضة|silver)/i.test(nearestMetal[1]) ? "silver" : "gold";
     const name =
       line.replace(/^[\d\s.,:؛-]+/, "").slice(0, 90) ||
       (metal === "gold" ? "ذهب" : "فضة");

@@ -188,3 +188,39 @@ assert.equal(noData.total, "");
 assert.equal(noData.weight, "");
 assert.equal(noData.grade, "");
 console.log("Invoice parser regression checks passed.");
+
+// Varied invoice formats: mixed metals, table rows, identical pieces.
+const tableRows = parseInvoiceText(`
+فاتورة ضريبية
+البيان العيار الوزن المبلغ
+خاتم ذهب عيار 21 وزن 5.20 جرام 1,500.00
+سلسلة فضة عيار 925 وزن 12.00 جرام 600.00
+الإجمالي 2,100.00
+`);
+assert.equal(tableRows.items.length, 2);
+assert.equal(tableRows.items[0].metal, "gold");
+assert.equal(tableRows.items[0].weight, "5.20");
+assert.equal(tableRows.items[1].metal, "silver");
+assert.equal(tableRows.items[1].grade, "925");
+assert.equal(tableRows.items[1].weight, "12.00");
+
+const identicalPieces = parseInvoiceText(`
+خاتم ذهب عيار 21 [5 جرام]
+خاتم ذهب عيار 21 [5 جرام]
+أسوارة ذهب 18K وزن 8 غم
+أقراط فضة 925 وزن 3.5 غم
+`);
+assert.equal(identicalPieces.items.length, 4);
+assert.equal(identicalPieces.items[2].grade, "18");
+assert.equal(identicalPieces.items[2].weight, "8");
+assert.equal(identicalPieces.items[3].metal, "silver");
+
+const metalWeightOnly = parseInvoiceText(`
+ذهب 10 جرام
+فضة 50 جرام
+الإجمالي 4,000.00
+`);
+assert.equal(metalWeightOnly.items.length, 2);
+assert.equal(metalWeightOnly.items[0].metal, "gold");
+assert.equal(metalWeightOnly.items[1].metal, "silver");
+assert.equal(metalWeightOnly.items[1].weight, "50");
