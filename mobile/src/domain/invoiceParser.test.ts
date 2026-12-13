@@ -206,13 +206,21 @@ assert.equal(tableRows.items[1].weight, "12.00");
 
 const identicalPieces = parseInvoiceText(`
 خاتم ذهب عيار 21 [5 جرام]
-خاتم ذهب عيار 21 [5 جرام]
 أسوارة ذهب 18K وزن 8 غم
+بند 1
+بند 2
+بند 3
+بند 4
+بند 5
+بند 6
+بند 7
+بند 8
+خاتم ذهب عيار 21 [5 جرام]
 أقراط فضة 925 وزن 3.5 غم
 `);
 assert.equal(identicalPieces.items.length, 4);
-assert.equal(identicalPieces.items[2].grade, "18");
-assert.equal(identicalPieces.items[2].weight, "8");
+assert.equal(identicalPieces.items[1].grade, "18");
+assert.equal(identicalPieces.items[1].weight, "8");
 assert.equal(identicalPieces.items[3].metal, "silver");
 
 const metalWeightOnly = parseInvoiceText(`
@@ -237,3 +245,20 @@ assert.equal(itemCharges.items.length, 2);
 assert.equal(itemCharges.items[0].makingCost, "150.00");
 assert.equal(itemCharges.items[0].taxAmount, "22.50");
 assert.equal(itemCharges.items[1].makingCost, "60.00");
+
+// Title + subtitle repeats of the same piece must not double-count.
+const repeatedDescriptions = parseInvoiceText(`
+تعليقة عيار 24 ] 20 جرام[
+SKU stk_00554
+سبيكة ذهب تعليقة من ديوان الذهب
+الوزن : ٢٠ جم
+كيلو فضة سبيكة الاتحاد فضة اماراتي
+SKU stk_00163
+كيلو فضة سبيكة الاتحاد فضة اماراتي
+الوزن : ١٠٠٠ جم
+`);
+assert.equal(repeatedDescriptions.items.length, 2);
+assert.equal(repeatedDescriptions.items[0].metal, "gold");
+assert.equal(repeatedDescriptions.items[0].weight, "20");
+assert.equal(repeatedDescriptions.items[1].metal, "silver");
+assert.equal(repeatedDescriptions.items[1].weight, "1000");

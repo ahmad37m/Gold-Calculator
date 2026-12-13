@@ -422,6 +422,18 @@ function parseInvoiceItems(text: string): InvoiceItemFields[] {
         : lineMetal;
     const metal: "gold" | "silver" =
       nearestMetal && /(فضة|silver)/i.test(nearestMetal[1]) ? "silver" : "gold";
+    // Invoices often repeat an item as title + subtitle lines; same
+    // metal+weight close together is one piece, not two.
+    if (
+      found.some(
+        (item) =>
+          item.metal === metal &&
+          item.weight === weight &&
+          (!item.grade || !grade || item.grade === grade) &&
+          i - item.index <= 8,
+      )
+    )
+      continue;
     const name =
       line.replace(/^[\d\s.,:؛-]+/, "").slice(0, 90) ||
       (metal === "gold" ? "ذهب" : "فضة");
