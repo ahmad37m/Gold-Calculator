@@ -30,7 +30,7 @@
     "expo-system-ui": "~6.0.9",
     "onnxruntime-react-native": "1.24.3",
     "ppu-paddle-ocr": "6.2.0",
-    "react": "19.1.0",
+    "react": "19.3.1",
     "react-native": "0.81.5",
     "react-native-nitro-modules": "^0.37.1",
     "react-native-pdf-jsi": "6.2.0",
@@ -38,7 +38,7 @@
   },
   "devDependencies": {
     "@react-native-community/cli": "^19.1.1",
-    "@types/react": "~19.1.10",
+    "@types/react": "~19.3.3",
     "patch-package": "^8.0.0",
     "prettier": "^3.10.2",
     "tsx": "^4.19.0",
