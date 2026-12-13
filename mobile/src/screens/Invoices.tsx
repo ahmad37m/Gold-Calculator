@@ -3,6 +3,7 @@ import { C } from "../theme";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -711,6 +712,26 @@ export default function Invoices() {
               </View>
             </View>
             <ScrollView>
+              {viewing?.fileType === "image" && viewing.fileUri ? (
+                <Image
+                  source={{ uri: viewing.fileUri }}
+                  style={s.invoiceImage}
+                  resizeMode="contain"
+                />
+              ) : null}
+              {(viewing?.items ?? []).map((item, index) => (
+                <Text key={index} style={s.extracted}>
+                  {index + 1}. {item.name} —{" "}
+                  {item.metal === "gold" ? "ذهب" : "فضة"}
+                  {item.grade ? " عيار " + item.grade : ""}
+                  {item.weight ? " · " + item.weight + " جم" : ""}
+                  {item.total ? " · " + item.total + " ر.س" : ""}
+                  {item.makingCost
+                    ? " · مصنعية " + item.makingCost + " ر.س"
+                    : ""}
+                  {item.taxAmount ? " · ضريبة " + item.taxAmount + " ر.س" : ""}
+                </Text>
+              ))}
               <Text selectable style={s.extracted}>
                 {viewing?.rawText}
               </Text>
@@ -794,6 +815,13 @@ const s = StyleSheet.create({
     lineHeight: 18,
   },
   divider: { height: 1, backgroundColor: C.line, marginVertical: 12 },
+  invoiceImage: {
+    width: "100%",
+    height: 320,
+    borderRadius: 12,
+    marginVertical: 8,
+    backgroundColor: C.bg,
+  },
   extracted: {
     color: C.text,
     fontSize: 11,

@@ -224,3 +224,16 @@ assert.equal(metalWeightOnly.items.length, 2);
 assert.equal(metalWeightOnly.items[0].metal, "gold");
 assert.equal(metalWeightOnly.items[1].metal, "silver");
 assert.equal(metalWeightOnly.items[1].weight, "50");
+
+const itemCharges = parseInvoiceText(`
+خاتم ذهب عيار 21 وزن 5 جرام
+المصنعية: 150.00
+ضريبة القيمة المضافة: 22.50
+سلسلة فضة عيار 925 وزن 12 جرام
+المصنعية: 60.00
+الإجمالي 2,100.00
+`);
+assert.equal(itemCharges.items.length, 2);
+assert.equal(itemCharges.items[0].makingCost, "150.00");
+assert.equal(itemCharges.items[0].taxAmount, "22.50");
+assert.equal(itemCharges.items[1].makingCost, "60.00");

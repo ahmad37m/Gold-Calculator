@@ -481,14 +481,25 @@ function parseInvoiceItems(text: string): InvoiceItemFields[] {
         : fallback
           ? fallback.toFixed(2)
           : "";
+    const nearbyLines = lines.slice(
+      item.index,
+      Math.min(nextItem?.index ?? lines.length, item.index + 7),
+    );
     result.push({
       name: item.name,
       metal: item.metal,
       grade: item.grade,
       weight: item.weight,
       total,
-      makingCost: "",
-      taxAmount: "",
+      makingCost: valueAfterLabel(
+        nearbyLines,
+        /(?:المصنعية|أجور\s+الصياغة|أجرة\s+الصياغة|making\s*(?:charge|cost)|labour)/i,
+      ),
+      taxAmount: valueAfterLabel(
+        nearbyLines,
+        /(?:ضريبة\s+القيمة\s+المضافة|قيمة\s+الضريبة|مبلغ\s+الضريبة|vat|tax\s*amount)/i,
+        { exclude: /فاتورة\s+ضريبية|رقم|الرقم\s+الضريبي/i },
+      ),
       kind: item.kind,
     });
   }
