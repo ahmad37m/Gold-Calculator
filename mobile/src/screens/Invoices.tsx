@@ -528,7 +528,26 @@ export default function Invoices() {
           </Text>
           {(review.items ?? []).map((item, index) => (
             <View key={index} style={s.itemCard}>
-              <Text style={s.cardTitle}>القطعة {index + 1}</Text>
+              <View style={s.listHeader}>
+                <Text style={s.cardTitle}>القطعة {index + 1}</Text>
+                <Pressable
+                  accessibilityLabel={"حذف القطعة " + (index + 1)}
+                  onPress={() =>
+                    setReview((current) =>
+                      current
+                        ? {
+                            ...current,
+                            items: (current.items ?? []).filter(
+                              (_, i) => i !== index,
+                            ),
+                          }
+                        : current,
+                    )
+                  }
+                >
+                  <Ionicons name="trash-outline" size={20} color={C.red} />
+                </Pressable>
+              </View>
               <Field
                 label="اسم القطعة"
                 value={item.name}
