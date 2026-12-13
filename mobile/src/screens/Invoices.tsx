@@ -29,6 +29,8 @@ import {
 import {
   loadInvoices,
   loadWallet,
+  readStoredJson,
+  writeStoredJson,
   saveInvoices,
   saveInvoicesAndWallet,
   type InvoiceRecord,
@@ -68,6 +70,15 @@ export default function Invoices() {
 
   useEffect(() => {
     let active = true;
+    readStoredJson("ocr-last-stage").then((stage) => {
+      if (typeof stage === "string" && stage) {
+        void writeStoredJson("ocr-last-stage", "");
+        Alert.alert(
+          "توقفت القراءة السابقة",
+          "أُغلق التطبيق أثناء: " + stage + "\nجرّب مرة أخرى بعد التحديث.",
+        );
+      }
+    });
     loadInvoices()
       .then((records) => {
         if (active) setInvoices(records);
@@ -166,6 +177,7 @@ export default function Invoices() {
     const reportStage = (stage: string) => {
       lastStage = stage;
       setProgress(stage);
+      void writeStoredJson("ocr-last-stage", stage);
     };
     setProcessing(true);
     reportStage(
@@ -209,6 +221,7 @@ export default function Invoices() {
           "\n\nأعد المحاولة. إذا تكرر الخطأ، أرسل لنا نص هذه الرسالة لتحديد موضع التعطل.",
       );
     } finally {
+      void writeStoredJson("ocr-last-stage", "");
       setProcessing(false);
     }
   };
