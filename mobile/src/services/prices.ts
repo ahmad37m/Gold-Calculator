@@ -117,7 +117,7 @@ function buildPrices(
   const goldGrades: Record<number, number> = {},
     silverGrades: Record<number, number> = {};
   if (gold24 !== null)
-    for (const grade of [24, 22, 21, 18, 14])
+    for (const grade of [24, 22, 21, 18])
       goldGrades[grade] = round((gold24 * grade) / 24, 2);
   if (silver999 !== null)
     for (const grade of [999, 925, 900, 800])

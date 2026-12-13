@@ -112,7 +112,7 @@ export function Prices({ prices }: { prices: LiveMetalPrices }) {
       <Header title="أسعار المعادن" sub="أسعار مباشرة من مصدر التطبيق الأصلي" />
       <Card>
         <Text style={s.gold}>الذهب · ريال / جرام</Text>
-        {[24, 22, 21, 18, 14].map((k, i) => (
+        {[24, 22, 21, 18].map((k, i) => (
           <React.Fragment key={k}>
             <Price label={String(k)} value={prices.gold[k] ?? null} />
             {i !== 4 && <View style={s.line} />}
