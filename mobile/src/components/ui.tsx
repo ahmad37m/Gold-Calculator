@@ -55,11 +55,36 @@ export function Price({
   );
 }
 
+const exampleFor = (label: string): string =>
+  /وزن/.test(label)
+    ? "مثال: 10.5"
+    : /عيار/.test(label)
+      ? "مثال: 21"
+      : /مصنعية|أجور/.test(label)
+        ? "مثال: 150"
+        : /ضريبة/.test(label)
+          ? "مثال: 22.5"
+          : /سعر|مبلغ|إجمالي|تكلفة|قيمة|ميزانية/.test(label)
+            ? "مثال: 1500"
+            : /اسم القطعة/.test(label)
+              ? "مثال: خاتم ذهب"
+              : /متجر|بائع/.test(label)
+                ? "مثال: ديوان الذهب"
+                : /تاريخ/.test(label)
+                  ? "مثال: 2026-01-19"
+                  : /رقم الفاتورة/.test(label)
+                    ? "مثال: 19855"
+                    : /عدد|كمية/.test(label)
+                      ? "مثال: 2"
+                      : /نسبة|خصم/.test(label)
+                        ? "مثال: 5"
+                        : "مثال: 0";
+
 export function Field({
   label,
   value,
   onChange,
-  placeholder = "0",
+  placeholder,
   keyboard,
   keyboardType,
   hint,
@@ -78,7 +103,7 @@ export function Field({
       <TextInput
         value={value}
         onChangeText={onChange}
-        placeholder={placeholder}
+        placeholder={placeholder ?? exampleFor(label)}
         placeholderTextColor={C.muted}
         keyboardType={keyboardType ?? keyboard ?? "default"}
         style={s.input}

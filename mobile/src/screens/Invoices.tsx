@@ -528,7 +528,26 @@ export default function Invoices() {
           </Text>
           {(review.items ?? []).map((item, index) => (
             <View key={index} style={s.itemCard}>
-              <Text style={s.cardTitle}>القطعة {index + 1}</Text>
+              <View style={s.listHeader}>
+                <Text style={s.cardTitle}>القطعة {index + 1}</Text>
+                <Pressable
+                  accessibilityLabel={"حذف القطعة " + (index + 1)}
+                  onPress={() =>
+                    setReview((current) =>
+                      current
+                        ? {
+                            ...current,
+                            items: (current.items ?? []).filter(
+                              (_, i) => i !== index,
+                            ),
+                          }
+                        : current,
+                    )
+                  }
+                >
+                  <Ionicons name="trash-outline" size={20} color={C.red} />
+                </Pressable>
+              </View>
               <Field
                 label="اسم القطعة"
                 value={item.name}
@@ -759,8 +778,8 @@ const s = StyleSheet.create({
   header: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    gap: 12,
-    marginBottom: 16,
+    gap: 7,
+    marginBottom: 10,
   },
   headerIcon: {
     width: 46,
@@ -790,15 +809,15 @@ const s = StyleSheet.create({
     borderColor: C.line,
     borderWidth: 1,
     borderRadius: 17,
-    padding: 14,
-    marginBottom: 13,
+    padding: 9,
+    marginBottom: 8,
   },
   cardTitle: {
     color: C.text,
     fontSize: 14,
     fontWeight: "800",
     textAlign: "right",
-    marginBottom: 8,
+    marginBottom: 5,
   },
   note: {
     color: C.muted,
@@ -806,17 +825,17 @@ const s = StyleSheet.create({
     textAlign: "right",
     lineHeight: 17,
     marginTop: 6,
-    marginBottom: 7,
+    marginBottom: 4,
   },
-  buttonRow: { flexDirection: "row-reverse", gap: 8 },
+  buttonRow: { flexDirection: "row-reverse", gap: 5 },
   selected: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    gap: 9,
-    padding: 11,
+    gap: 6,
+    padding: 7,
     backgroundColor: C.panel2,
     borderRadius: 12,
-    marginTop: 12,
+    marginTop: 7,
   },
   white: { color: C.text, fontSize: 12, textAlign: "right" },
   muted: { color: C.muted, fontSize: 10, textAlign: "right", marginTop: 4 },
@@ -824,15 +843,15 @@ const s = StyleSheet.create({
     color: C.gold,
     fontSize: 11,
     textAlign: "right",
-    marginTop: 10,
+    marginTop: 6,
     lineHeight: 18,
   },
-  divider: { height: 1, backgroundColor: C.line, marginVertical: 12 },
+  divider: { height: 1, backgroundColor: C.line, marginVertical: 7 },
   invoiceImage: {
     width: "100%",
     height: 320,
     borderRadius: 12,
-    marginVertical: 8,
+    marginVertical: 5,
     backgroundColor: C.bg,
   },
   extracted: {
@@ -841,7 +860,7 @@ const s = StyleSheet.create({
     lineHeight: 19,
     textAlign: "right",
     writingDirection: "rtl",
-    marginVertical: 8,
+    marginVertical: 5,
   },
   listHeader: {
     flexDirection: "row-reverse",
@@ -852,18 +871,18 @@ const s = StyleSheet.create({
   invoiceRow: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    gap: 10,
-    paddingVertical: 12,
+    gap: 6,
+    paddingVertical: 7,
     borderTopWidth: 1,
     borderColor: C.line,
   },
-  rowActions: { flexDirection: "row-reverse", gap: 16, paddingHorizontal: 5 },
+  rowActions: { flexDirection: "row-reverse", gap: 10, paddingHorizontal: 5 },
   itemCard: {
     borderWidth: 1,
     borderColor: C.line,
     borderRadius: 12,
-    padding: 10,
-    marginTop: 12,
+    padding: 6,
+    marginTop: 7,
     backgroundColor: C.panel2,
   },
   footer: {
@@ -871,13 +890,13 @@ const s = StyleSheet.create({
     fontSize: 10,
     textAlign: "right",
     lineHeight: 18,
-    marginVertical: 8,
+    marginVertical: 5,
   },
   modalBackdrop: {
     flex: 1,
     backgroundColor: "#000B",
     justifyContent: "center",
-    padding: 18,
+    padding: 11,
   },
   modal: {
     maxHeight: "80%",
@@ -885,15 +904,15 @@ const s = StyleSheet.create({
     borderColor: C.line,
     borderWidth: 1,
     borderRadius: 18,
-    padding: 16,
+    padding: 10,
   },
-  modalActions: { flexDirection: "row-reverse", alignItems: "center", gap: 14 },
+  modalActions: { flexDirection: "row-reverse", alignItems: "center", gap: 9 },
   copyButton: {
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 5,
-    paddingVertical: 7,
-    paddingHorizontal: 9,
+    paddingVertical: 4,
+    paddingHorizontal: 6,
     borderRadius: 9,
     backgroundColor: C.panel2,
     borderWidth: 1,

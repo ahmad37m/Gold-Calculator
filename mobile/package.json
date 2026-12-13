@@ -7,7 +7,7 @@
     "start": "expo start",
     "prebuild": "expo prebuild --platform android",
     "postinstall": "patch-package",
-    "test": "tsx src/domain/gold.test.ts && tsx src/domain/workbook.test.ts && tsx src/domain/invoiceParser.test.ts && tsx src/services/invoiceOcrDownload.test.ts && tsx src/services/prices.test.ts && tsx src/services/priceApi.test.ts && tsx src/services/storage.test.ts",
+    "test": "tsx src/domain/gold.test.ts && tsx src/domain/workbook.test.ts && tsx src/domain/invoiceParser.test.ts && tsx src/services/invoiceOcrDownload.test.ts && tsx src/services/prices.test.ts && tsx src/services/priceApi.test.ts && tsx src/services/storage.test.ts && tsx src/domain/features.test.ts",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write \"App.tsx\" \"src/**/*.ts\" \"src/**/*.tsx\"",
     "format:check": "prettier --check \"App.tsx\" \"src/**/*.ts\" \"src/**/*.tsx\""
