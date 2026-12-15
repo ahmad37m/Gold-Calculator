@@ -25,10 +25,7 @@ export default function FairPriceCalculator({
   const [margin, Margin] = useState("0"),
     [vat, Vat] = useState("15"),
     [shop, Shop] = useState("");
-  const grades =
-    metal === "gold"
-      ? ["24", "22", "21", "18", "14"]
-      : ["999", "925", "900", "800"];
+  const grades = metal === "gold" ? ["24", "22", "21", "18"] : ["999", "925"];
   const range = MAKING_RANGES[piece];
   const livePrice =
     metal === "gold"

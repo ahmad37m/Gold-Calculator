@@ -50,8 +50,12 @@ async function loadCachedModel(
   modelCache.create({ idempotent: true, intermediates: true });
   const destination = new File(modelCache, file.name);
   if (destination.exists && destination.size === file.size) {
-    onProgress?.(stage + " (من النسخة المحفوظة)");
-    return destination.arrayBuffer();
+    const cached = await destination.arrayBuffer();
+    if (isVerified(cached, file)) {
+      onProgress?.(stage + " (من النسخة المحفوظة)");
+      return cached;
+    }
+    destination.delete();
   }
   if (destination.exists) destination.delete();
 

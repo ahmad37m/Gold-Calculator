@@ -81,13 +81,23 @@ export function parseWalletItems(value: unknown): WalletItem[] {
   return value.flatMap((entry) => {
     const x = obj(entry);
     if (!x || !str(x.id)) return [];
+    const metal = oneOf(x.metal, ["gold", "silver"] as const, "gold");
+    const grade = num(x.grade);
+    const validGrades = metal === "gold" ? [24, 22, 21, 18] : [999, 925];
+    // Drop corrupt entries instead of silently valuing them at zero.
+    if (
+      (x.metal !== "gold" && x.metal !== "silver") ||
+      !validGrades.includes(grade) ||
+      !(num(x.weight) > 0)
+    )
+      return [];
     return [
       {
         id: str(x.id),
         name: str(x.name, "قطعة"),
-        metal: oneOf(x.metal, ["gold", "silver"] as const, "gold"),
-        grade: num(x.grade),
-        weight: Math.max(0, num(x.weight)),
+        metal,
+        grade,
+        weight: num(x.weight),
         buyPrice: Math.max(0, num(x.buyPrice)),
         buyDate: str(x.buyDate),
         buyDateUnknown: bool(x.buyDateUnknown),
@@ -232,6 +242,17 @@ export function parseBackup(text: string): Backup {
   const x = obj(value);
   if (!x || x.app !== "gold-calculator" || x.version !== 1) {
     throw new Error("هذه ليست نسخة احتياطية مدعومة من حاسبة الذهب");
+  }
+  if (
+    !Array.isArray(x.wallet) ||
+    !Array.isArray(x.invoices) ||
+    !Array.isArray(x.reminders) ||
+    !obj(x.settings)
+  ) {
+    throw new Error("النسخة الاحتياطية ناقصة أو تالفة؛ لم تُستبدل بياناتك");
+  }
+  if (parseWalletItems(x.wallet).length !== x.wallet.length) {
+    throw new Error("تحتوي النسخة على قطع غير صالحة؛ لم تُستبدل محفظتك الحالية");
   }
   return {
     app: "gold-calculator",
