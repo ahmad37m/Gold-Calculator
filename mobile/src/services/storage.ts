@@ -3,6 +3,8 @@ import type { InvoiceFields } from "../domain/invoiceParser";
 import type { Metal } from "../domain/gold";
 
 export const WALLET_KEY = "gold-calculator.wallet.v1";
+// Raw invalid wallet entries are preserved here, never silently discarded.
+export const WALLET_QUARANTINE_KEY = "gold-calculator.wallet.quarantine.v1";
 export const INVOICE_KEY = "gold-calculator.invoices.v1";
 export const REMINDER_KEY = "gold-calculator.reminders.v1";
 export const SETTINGS_KEY = "gold-calculator.settings.v1";
@@ -75,49 +77,88 @@ const oneOf = <T extends string>(
     ? (v as T)
     : fallback;
 
-/** Validate/coerce persisted wallet data; corrupt entries are dropped. */
-export function parseWalletItems(value: unknown): WalletItem[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((entry) => {
+export type InvalidWalletEntry = {
+  index: number;
+  reason: string;
+  raw: unknown;
+};
+export type WalletLoadResult = {
+  items: WalletItem[];
+  invalid: InvalidWalletEntry[];
+  /** True when the stored payload itself was unreadable (bad JSON/shape). */
+  corrupted: boolean;
+};
+
+/**
+ * Validate persisted wallet data. Valid items are returned alongside every
+ * invalid entry with its reason and raw value, so nothing is silently lost.
+ */
+export function parseWalletDetailed(value: unknown): WalletLoadResult {
+  if (value === null || value === undefined)
+    return { items: [], invalid: [], corrupted: false };
+  if (!Array.isArray(value))
+    return {
+      items: [],
+      invalid: [{ index: -1, reason: "بيانات المحفظة ليست قائمة", raw: value }],
+      corrupted: true,
+    };
+  const items: WalletItem[] = [];
+  const invalid: InvalidWalletEntry[] = [];
+  value.forEach((entry, index) => {
     const x = obj(entry);
-    if (!x || !str(x.id)) return [];
+    if (!x || !str(x.id)) {
+      invalid.push({ index, reason: "سجل ناقص أو بلا معرّف", raw: entry });
+      return;
+    }
     const metal = oneOf(x.metal, ["gold", "silver"] as const, "gold");
     const grade = num(x.grade);
     const validGrades = metal === "gold" ? [24, 22, 21, 18] : [999, 925];
-    // Drop corrupt entries instead of silently valuing them at zero.
-    if (
-      (x.metal !== "gold" && x.metal !== "silver") ||
-      !validGrades.includes(grade) ||
-      !(num(x.weight) > 0)
-    )
-      return [];
-    return [
-      {
-        id: str(x.id),
-        name: str(x.name, "قطعة"),
-        metal,
-        grade,
-        weight: num(x.weight),
-        buyPrice: Math.max(0, num(x.buyPrice)),
-        buyDate: str(x.buyDate),
-        buyDateUnknown: bool(x.buyDateUnknown),
-        buyPriceApprox: bool(x.buyPriceApprox),
-        makingCost: Math.max(0, num(x.makingCost)),
-        taxAmount: Math.max(0, num(x.taxAmount)),
-        source: oneOf(
-          x.source,
-          ["purchase", "gift", "inheritance"] as const,
-          "purchase",
-        ),
-        kind: oneOf(
-          x.kind,
-          ["jewelry", "bar", "lira", "scrap"] as const,
-          "jewelry",
-        ),
-        zakatEnabled: bool(x.zakatEnabled, true),
-      },
-    ];
+    if (x.metal !== "gold" && x.metal !== "silver") {
+      invalid.push({ index, reason: "نوع معدن غير معروف", raw: entry });
+      return;
+    }
+    if (!validGrades.includes(grade)) {
+      invalid.push({
+        index,
+        reason: `عيار غير مدعوم في السعودية: ${String(x.grade)}`,
+        raw: entry,
+      });
+      return;
+    }
+    if (!(num(x.weight) > 0)) {
+      invalid.push({ index, reason: "وزن غير صالح", raw: entry });
+      return;
+    }
+    items.push({
+      id: str(x.id),
+      name: str(x.name, "قطعة"),
+      metal,
+      grade,
+      weight: num(x.weight),
+      buyPrice: Math.max(0, num(x.buyPrice)),
+      buyDate: str(x.buyDate),
+      buyDateUnknown: bool(x.buyDateUnknown),
+      buyPriceApprox: bool(x.buyPriceApprox),
+      makingCost: Math.max(0, num(x.makingCost)),
+      taxAmount: Math.max(0, num(x.taxAmount)),
+      source: oneOf(
+        x.source,
+        ["purchase", "gift", "inheritance"] as const,
+        "purchase",
+      ),
+      kind: oneOf(
+        x.kind,
+        ["jewelry", "bar", "lira", "scrap"] as const,
+        "jewelry",
+      ),
+      zakatEnabled: bool(x.zakatEnabled, true),
+    });
   });
+  return { items, invalid, corrupted: false };
+}
+
+export function parseWalletItems(value: unknown): WalletItem[] {
+  return parseWalletDetailed(value).items;
 }
 
 export function parseReminders(value: unknown): Reminder[] {
@@ -167,16 +208,72 @@ async function loadJson(key: string): Promise<unknown> {
     return null;
   }
 }
-export const loadWallet = async () =>
-  parseWalletItems(await loadJson(WALLET_KEY));
+async function quarantineInvalidWalletEntries(
+  invalid: InvalidWalletEntry[],
+): Promise<void> {
+  if (!invalid.length) return;
+  const existing = await loadJson(WALLET_QUARANTINE_KEY);
+  const kept: unknown[] = Array.isArray(existing) ? existing : [];
+  const seen = new Set(kept.map((entry) => JSON.stringify(entry)));
+  for (const entry of invalid) {
+    const record = {
+      reason: entry.reason,
+      raw: entry.raw,
+      quarantinedAt: new Date().toISOString(),
+    };
+    const fingerprint = JSON.stringify({
+      reason: entry.reason,
+      raw: entry.raw,
+    });
+    if (
+      !seen.has(fingerprint) &&
+      !kept.some(
+        (k) =>
+          JSON.stringify({ reason: obj(k)?.reason, raw: obj(k)?.raw }) ===
+          fingerprint,
+      )
+    ) {
+      kept.push(record);
+      seen.add(fingerprint);
+    }
+  }
+  await AsyncStorage.setItem(WALLET_QUARANTINE_KEY, JSON.stringify(kept));
+}
+
+/**
+ * Load the wallet without ever overwriting the original stored data.
+ * Invalid entries are quarantined (raw, under a separate key) and reported
+ * to the caller so the UI can warn the user instead of dropping them silently.
+ */
+export async function loadWalletDetailed(): Promise<WalletLoadResult> {
+  const raw = await AsyncStorage.getItem(WALLET_KEY);
+  if (!raw) return { items: [], invalid: [], corrupted: false };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    const invalid = [
+      { index: -1, reason: "بيانات المحفظة تالفة (JSON غير صالح)", raw },
+    ];
+    await quarantineInvalidWalletEntries(invalid);
+    return { items: [], invalid, corrupted: true };
+  }
+  const result = parseWalletDetailed(parsed);
+  await quarantineInvalidWalletEntries(result.invalid);
+  return result;
+}
+export const loadWallet = async () => (await loadWalletDetailed()).items;
 export const loadInvoices = async () =>
   parseInvoices(await loadJson(INVOICE_KEY));
 export const loadReminders = async () =>
   parseReminders(await loadJson(REMINDER_KEY));
 export const loadSettings = async () =>
   parseSettings(await loadJson(SETTINGS_KEY));
-export const saveWallet = (items: WalletItem[]) =>
-  AsyncStorage.setItem(WALLET_KEY, JSON.stringify(items));
+export const saveWallet = async (items: WalletItem[]) => {
+  // Protect any invalid entries still in storage before overwriting them.
+  await loadWalletDetailed();
+  await AsyncStorage.setItem(WALLET_KEY, JSON.stringify(items));
+};
 export const saveInvoices = (items: InvoiceRecord[]) =>
   AsyncStorage.setItem(INVOICE_KEY, JSON.stringify(items));
 export const saveReminders = (items: Reminder[]) =>
@@ -184,11 +281,12 @@ export const saveReminders = (items: Reminder[]) =>
 export const saveSettings = (settings: AppSettings) =>
   AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 // Atomic write so an invoice and its wallet items are never half-saved.
-export const saveInvoicesAndWallet = (
+export const saveInvoicesAndWallet = async (
   invoices: InvoiceRecord[],
   wallet?: WalletItem[],
-) =>
-  AsyncStorage.multiSet(
+) => {
+  if (wallet) await loadWalletDetailed();
+  return AsyncStorage.multiSet(
     wallet
       ? [
           [INVOICE_KEY, JSON.stringify(invoices)],
@@ -196,6 +294,7 @@ export const saveInvoicesAndWallet = (
         ]
       : [[INVOICE_KEY, JSON.stringify(invoices)]],
   );
+};
 // Generic JSON access for other services (e.g. the price cache) so
 // AsyncStorage is only touched inside this module.
 export const readStoredJson = loadJson;
@@ -267,6 +366,7 @@ export function parseBackup(text: string): Backup {
 
 export async function restoreBackup(text: string): Promise<Backup> {
   const backup = parseBackup(text);
+  await loadWalletDetailed();
   await AsyncStorage.multiSet([
     [WALLET_KEY, JSON.stringify(backup.wallet)],
     [INVOICE_KEY, JSON.stringify(backup.invoices)],

@@ -3,6 +3,7 @@ import {
   parseBackup,
   parseReminders,
   parseSettings,
+  parseWalletDetailed,
   parseWalletItems,
 } from "./storage";
 
@@ -83,5 +84,22 @@ assert.throws(() =>
     JSON.stringify({ app: "gold-calculator", version: 1, wallet: [] }),
   ),
 );
+
+// Invalid entries are reported with reasons and raw data, never silently dropped.
+const detailed = parseWalletDetailed([
+  { id: "ok", metal: "gold", grade: 21, weight: 5 },
+  { id: "bad-grade", metal: "gold", grade: 14, weight: 5 },
+  { id: "bad-weight", metal: "silver", grade: 925, weight: 0 },
+  { id: "bad-metal", metal: "platinum", grade: 21, weight: 5 },
+  "corrupt",
+]);
+assert.equal(detailed.items.length, 1);
+assert.equal(detailed.invalid.length, 4);
+assert.equal(detailed.corrupted, false);
+assert.ok(detailed.invalid.every((entry) => entry.reason.length > 0));
+assert.deepEqual((detailed.invalid[0].raw as { id: string }).id, "bad-grade");
+assert.equal(parseWalletDetailed(null).invalid.length, 0);
+assert.equal(parseWalletDetailed("nope").corrupted, true);
+assert.equal(parseWalletDetailed({}).invalid.length, 1);
 
 console.log("Storage validation and backup tests passed");

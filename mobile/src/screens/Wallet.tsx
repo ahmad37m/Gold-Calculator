@@ -13,7 +13,11 @@ import { C, s, money } from "../theme";
 import { Header, Card } from "../components/ui";
 import { type Metal } from "../domain/gold";
 import type { LiveMetalPrices } from "../services/prices";
-import { loadWallet, saveWallet, type WalletItem } from "../services/storage";
+import {
+  loadWalletDetailed,
+  saveWallet,
+  type WalletItem,
+} from "../services/storage";
 
 function WalletDatePicker({
   value,
@@ -271,9 +275,22 @@ export default function Wallet({ prices }: { prices: LiveMetalPrices }) {
   const [zakatEnabled, setZakatEnabled] = useState(true);
   useEffect(() => {
     let active = true;
-    loadWallet()
-      .then((items) => {
-        if (active) setItems(items);
+    loadWalletDetailed()
+      .then(({ items, invalid, corrupted }) => {
+        if (!active) return;
+        setItems(items);
+        if (invalid.length) {
+          Alert.alert(
+            "تنبيه: قطع تحتاج مراجعة",
+            corrupted
+              ? "بيانات المحفظة المحفوظة تالفة ولم تُحذف؛ حُفظت نسخة منها داخل التطبيق للمراجعة، ولم تُستبدل بياناتك الأصلية."
+              : `وجدنا ${invalid.length} قطعة ببيانات غير صالحة (${invalid
+                  .map((entry) => entry.reason)
+                  .join(
+                    "، ",
+                  )}). لم تُحذف؛ حُفظت نسخة منها داخل التطبيق للمراجعة، وبقيت بقية قطعك كما هي.`,
+          );
+        }
       })
       .catch(() =>
         Alert.alert(
