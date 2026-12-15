@@ -55,4 +55,33 @@ assert.equal(backup.wallet.length, 1);
 assert.throws(() => parseBackup('{"app":"other","version":1}'));
 assert.throws(() => parseBackup("not json"));
 
+// Corrupt wallet entries are dropped, never valued at zero.
+assert.equal(
+  parseWalletItems([
+    { id: "a", metal: "gold", grade: 14, weight: 5 },
+    { id: "b", metal: "gold", grade: 21, weight: 0 },
+    { id: "c", metal: "silver", grade: 800, weight: 5 },
+    { id: "d", metal: "silver", grade: 925, weight: 5 },
+  ]).length,
+  1,
+);
+// A backup with corrupt pieces or missing sections is rejected whole.
+assert.throws(() =>
+  parseBackup(
+    JSON.stringify({
+      app: "gold-calculator",
+      version: 1,
+      wallet: [{ id: "a", metal: "gold", grade: 14, weight: 5 }],
+      invoices: [],
+      reminders: [],
+      settings: {},
+    }),
+  ),
+);
+assert.throws(() =>
+  parseBackup(
+    JSON.stringify({ app: "gold-calculator", version: 1, wallet: [] }),
+  ),
+);
+
 console.log("Storage validation and backup tests passed");

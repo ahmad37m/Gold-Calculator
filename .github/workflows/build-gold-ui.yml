@@ -41,6 +41,7 @@ jobs:
           npx tsx src/services/prices.test.ts
           npx tsx src/services/priceApi.test.ts
           npx tsx src/services/storage.test.ts
+          npx tsx src/domain/features.test.ts
       - name: TypeScript validation
         working-directory: mobile
         run: npx tsc --noEmit
