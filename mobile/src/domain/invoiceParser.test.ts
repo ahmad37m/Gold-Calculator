@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { parseInvoiceText, repairArabicOcrText } from "./invoiceParser";
+import { isRealDate, validateInvoice } from "./invoiceValidation";
 
 const parsed = parseInvoiceText(`
 مؤسسة الذهب اللامع
@@ -262,3 +263,134 @@ assert.equal(repeatedDescriptions.items[0].metal, "gold");
 assert.equal(repeatedDescriptions.items[0].weight, "20");
 assert.equal(repeatedDescriptions.items[1].metal, "silver");
 assert.equal(repeatedDescriptions.items[1].weight, "1000");
+
+// --- Invoice pre-save validation (plan PR 2) ---
+const validInvoice = {
+  items: [
+    {
+      name: "تعليقة ذهب",
+      metal: "gold" as const,
+      grade: "24",
+      weight: "20",
+      total: "9000",
+      makingCost: "200",
+      taxAmount: "30",
+      kind: "jewelry" as const,
+    },
+    {
+      name: "سبيكة فضة",
+      metal: "silver" as const,
+      grade: "999",
+      weight: "1000",
+      total: "5000",
+      makingCost: "100",
+      taxAmount: "0",
+      kind: "bar" as const,
+    },
+  ],
+  merchant: "متجر",
+  invoiceNumber: "1",
+  invoiceDate: "2026-12-01",
+  metal: "gold" as const,
+  grade: "24",
+  weight: "20",
+  total: "14000",
+  makingCost: "",
+  taxAmount: "",
+};
+const ok = validateInvoice(validInvoice, "2026-12-16");
+assert.deepEqual(ok.errors, []);
+assert.deepEqual(ok.warnings, []);
+
+// Non-Saudi / metal-inappropriate grades are errors, not just > 0.
+const badGrades = validateInvoice(
+  {
+    ...validInvoice,
+    items: [
+      { ...validInvoice.items[0], grade: "14" },
+      { ...validInvoice.items[1], grade: "800" },
+      { ...validInvoice.items[0], metal: "silver" as const, grade: "21" },
+    ],
+  },
+  "2026-12-16",
+);
+assert.equal(badGrades.errors.length, 3);
+assert.ok(badGrades.errors.every((e) => e.includes("غير مستخدم في السعودية")));
+
+// Extra piece: item sum differs from invoice total -> clear warning.
+const extraPiece = validateInvoice(
+  {
+    ...validInvoice,
+    items: [
+      ...validInvoice.items,
+      { ...validInvoice.items[0], name: "قطعة زائدة", total: "9000" },
+    ],
+  },
+  "2026-12-16",
+);
+assert.deepEqual(extraPiece.errors, []);
+assert.equal(extraPiece.warnings.length, 1);
+assert.ok(extraPiece.warnings[0].includes("لا يساوي إجمالي الفاتورة"));
+assert.equal(extraPiece.totalDifference, -9000);
+
+// One-halala rounding difference does not warn.
+const halala = validateInvoice(
+  { ...validInvoice, total: "14000.01" },
+  "2026-12-16",
+);
+assert.deepEqual(halala.warnings, []);
+
+// Missing invoice total warns that reconciliation is impossible.
+const noTotal = validateInvoice({ ...validInvoice, total: "" }, "2026-12-16");
+assert.ok(noTotal.warnings.some((w) => w.includes("إجمالي الفاتورة غير مدخل")));
+
+// Tax / making charge exceeding the item price are errors; negative too.
+const badCharges = validateInvoice(
+  {
+    ...validInvoice,
+    items: [
+      { ...validInvoice.items[0], makingCost: "9500" },
+      { ...validInvoice.items[1], taxAmount: "6000" },
+    ],
+  },
+  "2026-12-16",
+);
+assert.ok(badCharges.errors.some((e) => e.includes("المصنعية")));
+assert.ok(badCharges.errors.some((e) => e.includes("الضريبة")));
+const negative = validateInvoice(
+  {
+    ...validInvoice,
+    items: [{ ...validInvoice.items[0], taxAmount: "-5" }],
+  },
+  "2026-12-16",
+);
+assert.ok(negative.errors.some((e) => e.includes("سالبة")));
+
+// Real calendar dates only; future dates warn.
+assert.equal(isRealDate("2026-02-29"), false);
+assert.equal(isRealDate("2024-02-29"), true);
+assert.equal(isRealDate("2026-13-01"), false);
+assert.equal(isRealDate("01/12/2026"), false);
+const badDate = validateInvoice(
+  { ...validInvoice, invoiceDate: "2026-02-30" },
+  "2026-12-16",
+);
+assert.ok(badDate.errors.some((e) => e.includes("ليس تاريخاً حقيقياً")));
+const futureDate = validateInvoice(
+  { ...validInvoice, invoiceDate: "2027-01-01" },
+  "2026-12-16",
+);
+assert.deepEqual(futureDate.errors, []);
+assert.ok(futureDate.warnings.some((w) => w.includes("في المستقبل")));
+
+// Incomplete pieces and empty item lists are errors.
+const incomplete = validateInvoice(
+  {
+    ...validInvoice,
+    items: [{ ...validInvoice.items[0], weight: "", grade: "", total: "" }],
+  },
+  "2026-12-16",
+);
+assert.equal(incomplete.errors.length, 3);
+const empty = validateInvoice({ ...validInvoice, items: [] }, "2026-12-16");
+assert.ok(empty.errors.some((e) => e.includes("لم يتم اكتشاف أي قطعة")));
