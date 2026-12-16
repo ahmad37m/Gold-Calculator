@@ -26,6 +26,7 @@ import {
   type InvoiceFields,
   type InvoiceItemFields,
 } from "../domain/invoiceParser";
+import { validateInvoice } from "../domain/invoiceValidation";
 import {
   loadInvoices,
   loadWallet,
@@ -257,42 +258,28 @@ export default function Invoices() {
         : current,
     );
   }
-  const saveInvoice = async (addToWallet: boolean) => {
+  const saveInvoice = async (addToWallet: boolean, confirmed = false) => {
     if (!selected || !review) return;
     const items = review.items ?? [];
-    const incomplete = items
-      .map((item, index) => ({
-        index: index + 1,
-        fields: [
-          ...(number(item.weight) > 0 ? [] : ["الوزن"]),
-          ...(number(item.grade) > 0 ? [] : ["العيار"]),
-          ...(number(item.total) > 0 ? [] : ["السعر"]),
-        ],
-      }))
-      .filter((item) => item.fields.length);
-    if (addToWallet && (!items.length || incomplete.length)) {
-      Alert.alert(
-        "بيانات القطع غير مكتملة",
-        !items.length
-          ? "لم يتم اكتشاف أي قطعة. راجع بيانات الفاتورة."
-          : incomplete
-              .map(
-                (item) =>
-                  "القطعة " + item.index + ": " + item.fields.join("، "),
-              )
-              .join("\n"),
-      );
+    const validation = validateInvoice(review);
+    if (addToWallet && validation.errors.length) {
+      Alert.alert("بيانات الفاتورة غير صالحة", validation.errors.join("\n"));
       return;
     }
-    if (
-      addToWallet &&
-      review.invoiceDate &&
-      !/^\d{4}-\d{2}-\d{2}$/.test(review.invoiceDate)
-    ) {
-      Alert.alert(
-        "تحقق من التاريخ",
-        "أدخل التاريخ بصيغة YYYY-MM-DD أو اتركه فارغاً ليبقى غير معروف.",
-      );
+    // Archive-only saving keeps the invoice itself, so problems are shown
+    // for explicit confirmation instead of blocking; wallet adds already
+    // returned above on errors, leaving only warnings to confirm.
+    const confirmMessages = addToWallet
+      ? validation.warnings
+      : [...validation.errors, ...validation.warnings];
+    if (!confirmed && confirmMessages.length) {
+      Alert.alert("تحقق قبل الحفظ", confirmMessages.join("\n"), [
+        { text: "مراجعة وتصحيح", style: "cancel" },
+        {
+          text: "حفظ رغم التحذير",
+          onPress: () => void saveInvoice(addToWallet, true),
+        },
+      ]);
       return;
     }
     const id = String(Date.now());
@@ -626,6 +613,16 @@ export default function Invoices() {
               الفاتورة. سيُحفظ إجمالي الفاتورة كما ورد في المستند.
             </Text>
           )}
+          {!!review.items?.length &&
+            number(review.total) > 0 &&
+            Math.abs(roundingHalala) > 1 && (
+              <Text style={s.warningNote}>
+                تنبيه: مجموع أسعار القطع {money(itemTotals)} ر.س لا يساوي إجمالي
+                الفاتورة {money(number(review.total))} ر.س (الفرق{" "}
+                {money(Math.abs(number(review.total) - itemTotals))} ر.س). قد
+                توجد قطعة زائدة أو ناقصة؛ راجع القطع أو احذف الزائدة قبل الحفظ.
+              </Text>
+            )}
           <View style={s.divider} />
           <Text style={s.cardTitle}>النص المستخرج</Text>
           <Text style={s.extracted} numberOfLines={9}>
@@ -825,6 +822,15 @@ const s = themedStyles(() =>
       fontSize: 10,
       textAlign: "right",
       lineHeight: 17,
+      marginTop: 6,
+      marginBottom: 4,
+    },
+    warningNote: {
+      color: C.red,
+      fontSize: 11,
+      fontWeight: "700",
+      textAlign: "right",
+      lineHeight: 18,
       marginTop: 6,
       marginBottom: 4,
     },
